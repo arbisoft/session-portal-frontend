@@ -78,7 +78,7 @@ Current test suite includes unit tests for:
 New tests added for previously untested feature pages to improve coverage on routing, loading states, and error handling.
 
 - enables `jest-fetch-mock`
-- mocks `@/hooks/useFeatureFlags`
+- mocks `@/hooks/useFeatureFlags` (only `useFeatureFlags: jest.fn()`; `src/hooks/useFeatureFlags.test.ts` tests the real module by calling `jest.unmock("@/hooks/useFeatureFlags")` and loading it with `jest.requireActual`)
 - resets fetch mocks before each test
 - populates a global `preloadedState` for Redux-backed tests
 

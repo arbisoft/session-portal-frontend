@@ -53,6 +53,7 @@ export const GA_EVENTS = {
   VIDEO_DESCRIPTION_TOGGLE: "video_description_toggle",
   VIDEO_VIEW_COUNTED: "video_view_counted",
   VIDEO_VIEW_COUNT_FAILED: "video_view_count_failed",
+  VIDEO_DETAIL_RETRY_CLICK: "video_detail_retry_click",
   UPLOAD_FILE_SELECTED: "upload_file_selected",
   UPLOAD_FILE_REJECTED: "upload_file_rejected",
   UPLOAD_VIDEO_STARTED: "upload_video_started",

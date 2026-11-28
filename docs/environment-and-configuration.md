@@ -86,6 +86,7 @@ Notable enforced practices:
 - `no-console` except `warn` and `error`
 - test names should start with `should`
 - restricted MUI import patterns
+- `next/link` imports are restricted (use `@/components/AppLink`, which disables prefetching); the rule is turned off only for `src/components/AppLink/**`
 - several custom restrictions for React Hook Form performance
 
 ## Commit Message Configuration

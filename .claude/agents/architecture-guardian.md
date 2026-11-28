@@ -76,6 +76,7 @@ Size and complexity: keep components under about 250 lines and functions under a
 ### 7. Dependencies, CI/CD and deployment
 
 - Adding a dependency needs a reason. Check that it is maintained, that it is not duplicated by an existing package (MUI, lodash, date-fns, RHF, yup), and run `npm audit --omit=dev`. Never introduce a high or critical advisory. If one appears, upgrade or replace the package, and say so.
+- Production code (anything under `src/` that is not a test, story or `src/jest/` helper) imports only packages listed in `dependencies`. A `devDependencies` package (such as `@faker-js/faker`) or an undeclared transitive one (such as `semver`) is a finding: replace it with local code or declare the dependency.
 - Do not hand-edit `package-lock.json`. Use `npm install` / `npm audit fix`. Do not use `npm audit fix --force` without reporting the breaking changes.
 - CI (`.github/workflows/build.yml`) must keep: lint, `test:cov`, dependency audit, build and Sonar. Do not remove or skip steps. If you add an env var, update `example.env.local`, the Dockerfile `ARG`/`ENV`, and `docs/environment-and-configuration.md`.
 - The Docker image stays multi-stage, non-root and health-checked (`/api/health`). Keep `output: "standalone"`.

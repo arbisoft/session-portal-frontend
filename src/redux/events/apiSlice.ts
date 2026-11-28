@@ -108,7 +108,9 @@ export const eventsApi = baseApi.injectEndpoints({
       }),
       providesTags: ["Recommendation"],
       serializeQueryArgs: ({ endpointName, queryArgs }) => `${endpointName}-${queryArgs.id}`,
-      merge: (currentCache, newItems) => {
+      merge: (currentCache, newItems, { arg }) => {
+        if ((arg.page ?? 1) === 1) currentCache.results = [];
+
         currentCache.count = newItems.count;
         currentCache.previous = newItems.previous;
         currentCache.next = newItems.next;

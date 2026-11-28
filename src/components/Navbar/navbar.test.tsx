@@ -167,6 +167,15 @@ describe("Navbar Component", () => {
     expect(mockNavigateTo).toHaveBeenCalledWith("searchResult", { search: "some test search" });
   });
 
+  test("should track a search submit without sending the search term", () => {
+    customRender(<Navbar />);
+    const searchInput = screen.getByPlaceholderText("Search...");
+    fireEvent.change(searchInput, { target: { value: "Jane Doe" } });
+    fireEvent.submit(searchInput.closest("form")!);
+
+    expect(sendGTMEvent).toHaveBeenCalledWith({ event: GA_EVENTS.SEARCH_SUBMIT, event_category: ANALYTICS_CATEGORY.SEARCH });
+  });
+
   test("should display tooltip on avatar button hover", async () => {
     customRender(<Navbar />);
 

@@ -2,7 +2,6 @@
 
 import React, { useEffect, useState } from "react";
 
-import { faker } from "@faker-js/faker";
 import SearchOutlinedIcon from "@mui/icons-material/SearchOutlined";
 import Box from "@mui/material/Box";
 import Skeleton from "@mui/material/Skeleton";
@@ -25,7 +24,7 @@ import { convertSecondsToFormattedTime, formatDateTime, fullName, parseNonPassed
 import { FilterBox, SearchCardLoadingState, SearchResultsContainer } from "./styled";
 import { defaultParams } from "./types";
 
-const loaderCards: string[] = Array.from({ length: 5 }, () => faker.lorem.word());
+const loaderCards: number[] = Array.from({ length: 5 }, (_, index) => index);
 
 const LoaderSkeleton = () => (
   <SearchCardLoadingState>
@@ -51,8 +50,11 @@ const SearchResultsPage = () => {
 
   const isLargeScreen = useMediaQuery(theme.breakpoints.up("lg"));
 
-  const [page, setPage] = useState(1);
   const search = (searchParams?.get("search") ?? "").trim();
+  // The page belongs to the term it was reached with, so a new search starts again at page 1 in the same render
+  // instead of sending the new term with the previous term's page number.
+  const [pagination, setPagination] = useState({ search, page: 1 });
+  const page = pagination.search === search ? pagination.page : 1;
 
   const [getEvents, { data: videoListings, isFetching, isLoading, isUninitialized, isError }] = useLazyGetEventsQuery();
 
@@ -73,13 +75,13 @@ const SearchResultsPage = () => {
   useEffect(() => {
     if (!isFetching && !isUninitialized && page === 1) {
       trackEvent(GA_EVENTS.SEARCH_RESULTS_VIEW, ANALYTICS_CATEGORY.SEARCH, {
-        query: search,
+        // The term is not reported: presenter links search by a person's full name.
         results_count: videoListings?.count ?? 0,
       });
     }
   }, [videoListings, isFetching]);
 
-  const renderSkeletons = () => loaderCards.map((_, key) => <LoaderSkeleton key={key} />);
+  const renderSkeletons = () => loaderCards.map((key) => <LoaderSkeleton key={key} />);
 
   const renderVideoResults = () => (
     <Virtuoso
@@ -89,8 +91,8 @@ const SearchResultsPage = () => {
       increaseViewportBy={400}
       endReached={() => {
         if (!isFetching && videoListings?.next) {
-          trackEvent(GA_EVENTS.SEARCH_LOAD_MORE, ANALYTICS_CATEGORY.SEARCH, { query: search, next_page: page + 1 });
-          setPage((prevPage) => prevPage + 1);
+          trackEvent(GA_EVENTS.SEARCH_LOAD_MORE, ANALYTICS_CATEGORY.SEARCH, { next_page: page + 1 });
+          setPagination({ search, page: page + 1 });
         }
       }}
       itemContent={(_, event) => (

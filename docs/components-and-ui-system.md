@@ -44,6 +44,16 @@ Provides the authenticated application shell:
 - optional right sidebar region
 - auth redirect enforcement is handled by the proxy, not by this component
 
+### `AppLink`
+
+`src/components/AppLink/appLink.tsx` is the only wrapper around `next/link`. Import it as `import Link from "@/components/AppLink"`. It renders `next/link` with every prop it is given and always adds `prefetch={false}`, so a route and its RSC payload load only when the user actually navigates, never because a link scrolled into view or was hovered.
+
+- Props: `AppLinkProps`, which is `next/link`'s props without `prefetch`. Passing `prefetch` is a type error, and a value forced through anyway is overridden.
+- Used by `Navbar` (the logo and the staff-only "Upload a video" menu item), `Sidebar` (Home, playlists, tags), `VideoCard`, `VideoDetail` (`PresenterLink` and the tag chips) and `not-found.tsx`. MUI components use it through `component={Link}`; styled links wrap it with `styled(Link)`.
+- ESLint: `no-restricted-imports` blocks `next/link` everywhere; `eslint.config.mjs` turns the rule off only for `src/components/AppLink/**`.
+- Programmatic navigation (`router.push`) is unaffected.
+- Tests: `appLink.test.tsx` mocks `next/link` and checks that `prefetch` is always `false`.
+
 ### `Navbar`
 
 Used as the top navigation bar. Based on surrounding code and tests/stories, it also handles drawer toggle behavior. The account avatar shows the user's picture, or their initial when there is none.

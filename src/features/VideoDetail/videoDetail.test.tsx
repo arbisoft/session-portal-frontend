@@ -10,6 +10,7 @@ jest.mock("@next/third-parties/google", () => ({ sendGTMEvent: jest.fn() }));
 
 const mockIncrementViewCount = jest.fn();
 const mockNavigateTo = jest.fn();
+const mockRefetch = jest.fn();
 let mockPresenters: { user_id: number; first_name: string; last_name: string; email: string }[] = [];
 let mockWatchThreshold: (() => void) | undefined;
 let mockEndReached: (() => void) | undefined;
@@ -33,6 +34,7 @@ const buildDetailState = (overrides: Record<string, unknown> = {}) => ({
   isLoading: false,
   isUninitialized: false,
   error: undefined,
+  refetch: mockRefetch,
   ...overrides,
 });
 
@@ -326,11 +328,46 @@ describe("VideoDetail", () => {
       expect(mockNavigateTo).toHaveBeenCalledWith("videos");
     });
 
+    it("should offer a retry instead of redirecting when the video fails to load for another reason", () => {
+      mockDetailState = buildDetailState({ data: undefined, error: { status: 503 } });
+
+      render(<VideoDetail />);
+
+      expect(mockNavigateTo).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+      expect(mockRefetch).toHaveBeenCalledTimes(1);
+      expect(sendGTMEvent).toHaveBeenCalledWith({
+        event: GA_EVENTS.VIDEO_DETAIL_RETRY_CLICK,
+        event_category: ANALYTICS_CATEGORY.VIDEO_PLAYER,
+        status: 503,
+      });
+    });
+
+    it("should leave a 401 to the login redirect instead of sending the user to the videos list", () => {
+      mockDetailState = buildDetailState({ data: undefined, error: { status: 401 } });
+
+      render(<VideoDetail />);
+
+      expect(mockNavigateTo).not.toHaveBeenCalled();
+      expect(screen.queryByRole("button", { name: "Retry" })).not.toBeInTheDocument();
+      expect(screen.getByTestId("video-player-skeleton")).toBeInTheDocument();
+    });
+
     it("should not redirect when the event loads successfully", () => {
       render(<VideoDetail />);
 
       expect(mockNavigateTo).not.toHaveBeenCalled();
     });
+  });
+
+  it("should render the video without a date when the event has no event time", () => {
+    const base = buildDetailState();
+    mockDetailState = buildDetailState({ data: { ...base.data, event: { ...base.data.event, event_time: undefined } } });
+
+    const { container } = render(<VideoDetail />);
+
+    expect(screen.getByTestId("video-player")).toBeInTheDocument();
+    expect(container.querySelector("time")).toBeNull();
   });
 
   describe("tags", () => {

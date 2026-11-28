@@ -14,11 +14,11 @@ import Toolbar from "@mui/material/Toolbar";
 import Tooltip from "@mui/material/Tooltip";
 import Typography from "@mui/material/Typography";
 import Image from "next/image";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useDispatch, useSelector } from "react-redux";
 
 import { logoutAndClearCookie } from "@/app/login/actions";
+import Link from "@/components/AppLink";
 import { useFeatureFlags } from "@/hooks/useFeatureFlags";
 import useNavigation from "@/hooks/useNavigation";
 import { selectIsStaff, selectUserInfo } from "@/redux/login/selectors";
@@ -89,7 +89,8 @@ function Navbar({ onDrawerToggle, shouldShowDrawer, isDrawerOpen = false }: Navb
     searchEvent.preventDefault();
     const trimmed = searchQuery.trim();
     if (trimmed.length > 0) {
-      trackEvent(GA_EVENTS.SEARCH_SUBMIT, ANALYTICS_CATEGORY.SEARCH, { query: trimmed });
+      // The term is not reported: people search for presenters by their full name.
+      trackEvent(GA_EVENTS.SEARCH_SUBMIT, ANALYTICS_CATEGORY.SEARCH);
       navigateTo("searchResult", { search: trimmed });
     }
   };

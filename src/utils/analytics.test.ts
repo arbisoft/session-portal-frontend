@@ -12,12 +12,12 @@ describe("trackEvent", () => {
   });
 
   it("should forward the event, category, and params to sendGTMEvent", () => {
-    trackEvent(GA_EVENTS.SEARCH_SUBMIT, ANALYTICS_CATEGORY.SEARCH, { query: "test" });
+    trackEvent(GA_EVENTS.SEARCH_LOAD_MORE, ANALYTICS_CATEGORY.SEARCH, { next_page: 2 });
 
     expect(sendGTMEvent).toHaveBeenCalledWith({
-      event: GA_EVENTS.SEARCH_SUBMIT,
+      event: GA_EVENTS.SEARCH_LOAD_MORE,
       event_category: ANALYTICS_CATEGORY.SEARCH,
-      query: "test",
+      next_page: 2,
     });
   });
 

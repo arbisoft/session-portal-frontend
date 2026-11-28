@@ -428,6 +428,24 @@ describe("eventsApi endpoints", () => {
     await waitFor(() => expect(result.current.data?.results.length).toBe(2));
   });
 
+  it("should reset the recommendation list when page 1 is fetched again", async () => {
+    const makeVideo = (id: number) => ({ id, title: `Video ${id}`, slug: `video-${id}` });
+    const args = { id: "reset-video", page_size: 10 };
+
+    fetchMock.mockResponseOnce(JSON.stringify({ count: 2, next: "n", previous: null, results: [makeVideo(1)] }));
+    await store.dispatch(eventsApi.endpoints.recommendation.initiate({ ...args, page: 1 }, { forceRefetch: true }));
+
+    fetchMock.mockResponseOnce(JSON.stringify({ count: 2, next: null, previous: "p", results: [makeVideo(2)] }));
+    const second = await store.dispatch(
+      eventsApi.endpoints.recommendation.initiate({ ...args, page: 2 }, { forceRefetch: true })
+    );
+    expect(second.data?.results).toHaveLength(2);
+
+    fetchMock.mockResponseOnce(JSON.stringify({ count: 1, next: null, previous: null, results: [makeVideo(3)] }));
+    const reset = await store.dispatch(eventsApi.endpoints.recommendation.initiate({ ...args, page: 1 }, { forceRefetch: true }));
+    expect(reset.data?.results).toEqual([makeVideo(3)]);
+  });
+
   it("should fetch playlist successfully", async () => {
     fetchMock.mockResponseOnce(
       JSON.stringify([

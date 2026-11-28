@@ -1,6 +1,5 @@
 import React, { useId, useState } from "react";
 
-import { faker } from "@faker-js/faker";
 import FilterListIcon from "@mui/icons-material/FilterList";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
@@ -9,9 +8,9 @@ import MenuItem from "@mui/material/MenuItem";
 import MenuList from "@mui/material/MenuList";
 import Skeleton from "@mui/material/Skeleton";
 import Image from "next/image";
-import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
+import Link from "@/components/AppLink";
 import FilterSortMenu from "@/components/FilterSortMenu";
 import useSidebar from "@/hooks/useSidebar";
 import useVideoFilters from "@/hooks/useVideoFilters";
@@ -20,7 +19,7 @@ import { ANALYTICS_CATEGORY, GA_EVENTS, trackEvent } from "@/utils/analytics";
 import { HomeMenuList, HomeRow, StyledMenuItem, MenuStack, SidebarContainer, TagsContainer, Text } from "./styled";
 import { SidebarProps } from "./types";
 
-const loadingTags: string[] = new Array(10).fill("").map(() => faker.lorem.words(1));
+const loadingTags: number[] = Array.from({ length: 10 }, (_, index) => index);
 
 const HOME_LABEL = "Home";
 // Kept as the analytics value so historical sidebar_playlist_select data stays comparable after the rename.

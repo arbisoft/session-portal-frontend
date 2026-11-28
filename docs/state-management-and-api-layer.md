@@ -188,7 +188,7 @@ GET /events/recommendations/{id}/?page=1&page_size=10
 Observed custom behavior includes:
 
 - custom `serializeQueryArgs`
-- result merging for virtualized scrolling
+- result merging for virtualized scrolling; fetching page 1 again resets the list (both `getEvents` and `recommendation`)
 - duplicate prevention by event ID
 - `forceRefetch` using `lodash/isEqual`
 

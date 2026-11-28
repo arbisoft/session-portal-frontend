@@ -90,7 +90,7 @@ The route's `page.tsx` redirects to `/videos` when `search` is missing, empty or
 `SearchResultsPage`:
 
 - reads and trims `search` from query params
-- requests paginated results with `page_size: 10`
+- requests paginated results with `page_size: 10`; the page is tied to the term, so a new term starts at page 1
 - uses `Virtuoso` for incremental rendering
 - renders a no-results state when data is absent or error occurs
 
@@ -101,7 +101,7 @@ The route's `page.tsx` redirects to `/videos` when `search` is missing, empty or
 - reads `videoId` from route params
 - fetches event detail and recommendations
 - updates document title after data loads
-- redirects to `/videos` if the detail request errors
+- redirects to `/videos` when the video is not found (`404`) or the route has no `videoId`; leaves a `401` to `AuthSession`'s login redirect; shows a "Something went wrong" state with a Retry button for any other error (see [Video Detail](./modules/video-detail.md#errors-and-redirect))
 - renders:
   - video player
   - session title and metadata

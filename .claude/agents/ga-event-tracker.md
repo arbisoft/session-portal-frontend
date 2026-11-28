@@ -25,7 +25,7 @@ The specifics below reflect the state of the tracking system as of when this age
 
 - `GA_EVENTS` is a flat `UPPER_SNAKE_CASE` key → `lower_snake_case` string value map — the single source of truth for event names. Never inline a raw string literal for an event name; add a constant.
 - `ANALYTICS_CATEGORY` groups events by feature area (`AUTH`, `NAVIGATION`, `SIDEBAR`, `VIDEOS_LISTING`, `SEARCH`, `VIDEO_CARD`, `VIDEO_PLAYER`, `RECOMMENDATIONS`, …). Reuse an existing category if the new interaction belongs to an existing area; only add a new one when it genuinely doesn't fit.
-- Every event should carry enough context to be useful in GA4 (e.g. `title`, `query`, `sort`, `year`, `playlist`, `tag`, `variant`, `next_page`) but must never include PII (no emails, tokens, full user names, raw auth payloads).
+- Every event should carry enough context to be useful in GA4 (e.g. `title`, `sort`, `year`, `playlist`, `tag`, `variant`, `next_page`) but must never include PII (no emails, tokens, full user names, raw auth payloads). The search term on `/videos/results` counts as PII: presenter links search by a person's full name, so `search_submit`, `search_results_view` and `search_load_more` do not send it.
 
 ## Step 1 — Find what needs instrumenting
 

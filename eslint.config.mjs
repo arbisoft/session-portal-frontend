@@ -250,6 +250,10 @@ export default defineConfig([
               name: "@mui/icons-material",
               message: "Please use \"import IconName from '@mui/icons-material/IconName'\" instead.",
             },
+            {
+              name: "next/link",
+              message: "Please use \"import Link from '@/components/AppLink'\" instead (it disables prefetching on every link).",
+            },
           ],
         },
       ],
@@ -262,6 +266,13 @@ export default defineConfig([
           singleQuote: false,
         },
       ],
+    },
+  },
+  {
+    // AppLink is the one sanctioned wrapper around next/link.
+    files: ["src/components/AppLink/**"],
+    rules: {
+      "no-restricted-imports": "off",
     },
   },
   {

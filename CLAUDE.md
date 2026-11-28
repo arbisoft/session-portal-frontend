@@ -85,7 +85,7 @@ Feature flags in `src/constants/featureFlags.ts` can be overridden via URL query
 /videos?darkModeSwitcher=true
 ```
 
-`useFeatureFlags` reads `useSearchParams()` and applies: URL param > config > semver check. The `darkModeSwitcher` flag is `enabled: false`; the upload-video menu item is gated by the user's `is_staff` flag, not a feature flag.
+`useFeatureFlags` reads `useSearchParams()` and applies: URL param > config > version check (`package.json` version `>= minVersion`, compared numerically by a local `isVersionAtLeast`; no `semver` dependency). The `darkModeSwitcher` flag is `enabled: false`; the upload-video menu item is gated by the user's `is_staff` flag, not a feature flag.
 
 ## Key ESLint Rules That Will Catch You
 
@@ -93,6 +93,7 @@ Feature flags in `src/constants/featureFlags.ts` can be overridden via URL query
 - **Test names**: `test()` calls must start with `"should"` — use `it("should …")` or `test("should …")`.
 - **React Hook Form**: `watch()`, `formState` destructuring, and `control` property access are all `no-restricted-syntax` errors. Use `useWatch`, `useFormState`, and pass `control` as a prop.
 - **`React.use*`**: accessing hooks via `React.useX` is restricted; import the hook directly.
+- **Links**: `next/link` is a `no-restricted-imports` error everywhere except `src/components/AppLink/**`. Use `import Link from "@/components/AppLink"`; it always sets `prefetch={false}` and has no `prefetch` prop.
 - **`no-console`**: only `console.warn` and `console.error` are allowed.
 - **Max line length**: 130 characters.
 - **Double quotes** enforced by Prettier via ESLint.

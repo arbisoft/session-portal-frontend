@@ -720,6 +720,22 @@ describe("UploadManager", () => {
         expect(server.cancelled).toEqual([]);
       });
 
+      it("should attach to the chosen session again when a stalled attach is resumed", async () => {
+        server.fileSize = BYTES.length;
+        server.committed = BYTES.slice(0, 8);
+        server.statusFaults = Array(UPLOAD_MAX_CONSECUTIVE_RETRIES + 1).fill(new UploadApiError("network", 0, "network_error"));
+        const { manager } = setup(server);
+
+        await manager.start(makeFile(), { sessionId: server.sessionId });
+        expect(manager.getSnapshot()).toMatchObject({ phase: "interrupted", stalled: true });
+
+        await manager.resume();
+
+        expect(server.created).toBe(0);
+        expect(server.committed).toEqual(BYTES);
+        expect(manager.getSnapshot()).toMatchObject({ phase: "completed", sessionId: server.sessionId });
+      });
+
       it("should fail as expired when the chosen session is gone, without creating a replacement", async () => {
         server.knownSession = false;
         const { manager } = setup(server);

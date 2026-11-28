@@ -22,13 +22,13 @@ Displays all published session videos with filtering, sorting, featured content,
 
 `useVideoQueryManager` reads URL search params and converts them into RTK Query arguments:
 
-| URL param  | API field mapping                                                         |
-| ---------- | ------------------------------------------------------------------------- |
-| `tag`      | `tag` (cleared when `search` is set)                                      |
-| `playlist` | `playlist` (cleared when `search` is set)                                 |
-| `search`   | `search`                                                                  |
-| `order`    | `ordering` array (`"-event_time"` for newest, `"event_time"` for oldest)  |
-| `year`     | `event_time_after` + `event_time_before` (full year range via `date-fns`) |
+| URL param | API field mapping |
+| --- | --- |
+| `tag` | `tag` (cleared when `search` is set) |
+| `playlist` | `playlist` (cleared when `search` is set) |
+| `search` | `search` |
+| `order` | `ordering` array (`"-event_time"` for newest, `"event_time"` for oldest) |
+| `year` | `event_time_after` + `event_time_before`: the plain strings `<year>-01-01` and `<year>-12-31`, only for a 4-digit year (anything else sends no date filter) |
 
 When any filter changes, the page resets to 1 via a `useEffect` on the parsed param values. A `useRef` tracks the previous params to detect changes and avoid stale page numbers in the memoized `apiParams`.
 
