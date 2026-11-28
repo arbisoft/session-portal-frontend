@@ -1,7 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { startOfYear, endOfYear, format } from "date-fns";
-
 import { defaultParams } from "@/features/VideosListingPage/types";
 import { EventsParams } from "@/models/Events";
 import { parseNonPassedParams } from "@/utils/utils";
@@ -37,6 +35,8 @@ export function useVideoQueryManager(searchParams: URLSearchParams) {
       prevParams.order !== parsedParams.order ||
       prevParams.year !== parsedParams.year;
 
+    const year = parsedParams.year && /^\d{4}$/.test(parsedParams.year) ? parsedParams.year : null;
+
     return parseNonPassedParams({
       ...defaultParams,
       page: paramsChanged ? 1 : page,
@@ -45,8 +45,9 @@ export function useVideoQueryManager(searchParams: URLSearchParams) {
       search: parsedParams.search ?? undefined,
       tag: parsedParams.search ? "" : (parsedParams.tag ?? ""),
       playlist: parsedParams.search ? "" : (parsedParams.playlist ?? ""),
-      event_time_after: parsedParams.year ? format(startOfYear(new Date(parsedParams.year)), "yyyy-MM-dd") : undefined,
-      event_time_before: parsedParams.year ? format(endOfYear(new Date(parsedParams.year)), "yyyy-MM-dd") : undefined,
+      // Built as plain strings: new Date("2024") is UTC midnight, which is still 2023 in timezones behind UTC.
+      event_time_after: year ? `${year}-01-01` : undefined,
+      event_time_before: year ? `${year}-12-31` : undefined,
     }) as EventsParams;
   }, [page, parsedParams]);
 

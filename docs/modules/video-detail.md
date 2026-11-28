@@ -31,19 +31,13 @@ Authentication is not checked in the component: the proxy gates the route and th
 
 `videoId` comes from Next.js route params (`useParams<{ videoId: string }>()`). The route segment is `[videoId]`, which maps to the video's `slug` field (not numeric ID) — links are constructed as `/videos/${video.slug}`.
 
-### Error Redirect
+### Errors and Redirect
 
-If the detail query returns an error (e.g. 404 or network failure), a `useEffect` fires:
+The detail query's error is handled by its status (`errorStatus`, read from `error.status` when the error has one):
 
-```ts
-useEffect(() => {
-  if (!videoId || error) {
-    navigateTo("videos");
-  }
-}, [error]);
-```
-
-The user is silently redirected to `/videos`. No error message is shown on the detail page itself.
+- **`404`, or no `videoId` in the route**: a `useEffect` on `[videoId, isNotFound]` calls `navigateTo("videos")`, so a video that does not exist sends the viewer to `/videos`.
+- **`401`**: the page keeps showing the skeleton and does not redirect. `customBaseQuery` dispatches `logout()`, and `AuthSession`'s `GET /users/me` check for the same navigation gets the `401` too and replaces the route with `/login?redirect_to=<path>`, so the link the viewer opened survives the login.
+- **Any other failure** (5xx, gateway, network, timeout): an `EmptyState` replaces the player and details, with the heading "Something went wrong", the text "We couldn't load this video. Please try again." and a **Retry** button. Retry fires `video_detail_retry_click` (category `video_player`, `status`: the HTTP status or RTK Query error code) and calls the query's `refetch()`. While the retry is in flight the skeleton is shown; if it fails again the retry state comes back.
 
 ### Document Title
 
@@ -71,7 +65,7 @@ This runs after every render where `title` changes, including the initial empty 
 The recommendations use the same accumulation cache strategy as the video listing:
 
 - `serializeQueryArgs`: keyed by `endpointName-id` (i.e. all pages for one video share one cache entry)
-- `merge`: appends unique results by ID; updates pagination cursors
+- `merge`: resets `results` to `[]` when `page` is 1 (`arg.page ?? 1`), otherwise appends unique results by ID; always updates `count` and the pagination cursors
 - `forceRefetch`: `lodash/isEqual` on args
 
 The scroll trigger lives inside `Virtuoso.endReached`:
@@ -105,11 +99,11 @@ When `captions_file` is present, `VideoPlayer` renders a default "English" `Trac
 
 ### View Count
 
-`VideoPlayer` accumulates playing time (paused time does not count). After `watchThresholdSeconds` (default 30) it fires the `video_watch_threshold` analytics event and calls `onWatchThreshold` once per mounted player. `VideoDetail` then calls `useIncrementViewCountMutation` (`POST /events/videoasset/{slug}/view/`) and shows the returned `view_count`; until then it shows `data.view_count`. A failed request is swallowed (errors are already toasted by `customBaseQuery`) and reported through the `video_view_count_failed` analytics event.
+`VideoPlayer` accumulates watched video time: it adds up `currentTime` advances only while Vidstack reports `playing`, which is false while paused, buffering (`waiting`) or seeking. A step larger than one second (a seek or a source reset) is ignored. Because it counts video time rather than wall-clock time, the threshold is the same amount of video at any playback rate. Watched time keeps adding up across replays on the same page until the view is counted. After `watchThresholdSeconds` (default 30) it fires the `video_watch_threshold` analytics event and calls `onWatchThreshold` once per mounted player. `VideoDetail` then calls `useIncrementViewCountMutation` (`POST /events/videoasset/{slug}/view/`). On success the mutation writes the returned `view_count` into that video's cached `eventDetail` entry, so the page (which always renders `data.view_count`) updates, and coming back to the video while the cache entry is alive shows the counted value. A failed request is swallowed (errors are already toasted by `customBaseQuery`), leaves the cached count unchanged and is reported through the `video_view_count_failed` analytics event.
 
 ### Presenters
 
-Each presenter in `dataEvent.presenters` renders as a `PresenterLink` (`src/features/VideoDetail/styled.tsx`, a styled `next/link`), separated by commas. The link goes to `/videos/results?search=<full name>` (built with `getPageUrl("searchResult", { search })`), so the user lands on search results for that name. The backend `search` filter is fuzzy and also matches presenter full names, so results can include videos that only mention the name. Presenters with an empty name are not rendered. Clicking a presenter fires `presenter_link_click` with only `source: "video_detail"`; the name, email and id are never sent.
+Each presenter in `dataEvent.presenters` renders as a `PresenterLink` (`src/features/VideoDetail/styled.tsx`, a styled `AppLink` from `@/components/AppLink`, so it does not prefetch), separated by commas. The link goes to `/videos/results?search=<full name>` (built with `getPageUrl("searchResult", { search })`), so the user lands on search results for that name. The backend `search` filter is fuzzy and also matches presenter full names, so results can include videos that only mention the name. Presenters with an empty name are not rendered. Clicking a presenter fires `presenter_link_click` with only `source: "video_detail"`; the name, email and id are never sent.
 
 ### Description
 
@@ -121,7 +115,7 @@ Tags from `dataEvent.tags` render as `Chip` components. Each chip links to `/vid
 
 ### Accessibility
 
-The session details are wrapped in an `<article aria-label="Session details for <title>">`. Metadata fields (title, date, view count) have `tabIndex={0}` for keyboard navigation. The presenters paragraph has no `tabIndex`; the presenter links are its focusable elements and show an underline on hover and `:focus-visible`.
+The session details are wrapped in an `<article aria-label="Session details for <title>">`. Metadata fields (title, date, view count) have `tabIndex={0}` for keyboard navigation. The date is a `<time dateTime={event_time}>` formatted `MMM dd, yyyy`, rendered only when the event has an `event_time`. The presenters paragraph has no `tabIndex`; the presenter links are its focusable elements and show an underline on hover and `:focus-visible`.
 
 ## Key Edge Cases
 
@@ -129,9 +123,13 @@ The session details are wrapped in an `<article aria-label="Session details for 
 | --------------------- | ----------------------------------------------------------------------------- |
 | Missing video file    | Player skipped; metadata still shows                                          |
 | No thumbnail          | `DEFAULT_THUMBNAIL` (`/assets/images/temp-youtube-logo.webp`) used            |
-| API error (404, 500)  | Redirect to `/videos`                                                         |
+| Video not found (404) | Redirect to `/videos`                                                         |
+| Session expired (401) | Skeleton stays; `AuthSession` redirects to `/login?redirect_to=<path>`        |
+| Other API error       | "Something went wrong" `EmptyState` with a Retry button (`refetch()`)         |
+| No `event_time`       | Date is not rendered; the rest of the details show                            |
 | No captions file      | No caption track rendered                                                     |
-| Paused / short watch  | View is not counted until 30 seconds of playing time accumulate               |
+| Paused / short watch  | View is not counted until 30 seconds of video have played                     |
+| Buffering or seeking  | Time spent waiting for data, and seek jumps, do not count                     |
 | No recommendations    | `Virtuoso` renders empty list; no empty state shown                           |
 | No `videoId` in route | Queries skipped via `skipToken`; user is redirected to `/videos`              |
 | Long unbroken title   | The `<h1>` wraps (`overflow-wrap: anywhere`); the page never scrolls sideways |

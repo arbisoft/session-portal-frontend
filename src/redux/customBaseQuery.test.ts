@@ -66,4 +66,13 @@ describe("customBaseQuery", () => {
 
     expect(mockCaptureException).not.toHaveBeenCalled();
   });
+
+  it("should fall back to a generic toast when the error body has nothing to show", async () => {
+    fetchMock.mockResponseOnce(JSON.stringify({ non_field_errors: [] }), { status: 400 });
+
+    const result = await customBaseQuery({ url: "/events/all/" }, api(), {});
+
+    expect(result.error).toEqual(expect.objectContaining({ status: 400 }));
+    expect(mockShowNotification).toHaveBeenCalledWith({ message: "Something went wrong.", severity: "error" });
+  });
 });

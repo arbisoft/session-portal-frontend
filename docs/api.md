@@ -120,7 +120,7 @@ Retrieve detailed information about a specific video asset/event.
 
 ### POST /events/videoasset/{slug}/view/
 
-Record a view for a video asset. The frontend calls this once the viewer has accumulated the watch threshold (30 seconds of playing time by default) in the player.
+Record a view for a video asset. The frontend calls this once the viewer has accumulated the watch threshold (30 seconds of played video by default; paused, buffering and seeking time excluded) in the player, then writes the returned `view_count` into the cached video detail.
 
 **Parameters:**
 

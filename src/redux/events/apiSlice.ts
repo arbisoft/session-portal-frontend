@@ -108,7 +108,9 @@ export const eventsApi = baseApi.injectEndpoints({
       }),
       providesTags: ["Recommendation"],
       serializeQueryArgs: ({ endpointName, queryArgs }) => `${endpointName}-${queryArgs.id}`,
-      merge: (currentCache, newItems) => {
+      merge: (currentCache, newItems, { arg }) => {
+        if ((arg.page ?? 1) === 1) currentCache.results = [];
+
         currentCache.count = newItems.count;
         currentCache.previous = newItems.previous;
         currentCache.next = newItems.next;
@@ -134,6 +136,20 @@ export const eventsApi = baseApi.injectEndpoints({
         url: `/events/videoasset/${slug}/view/`,
         method: "POST",
       }),
+      // Writing the new count into the cached detail keeps it right when the viewer comes back to this video while the
+      // cache entry is still alive. A refetch would download the whole detail again just to change one number.
+      async onQueryStarted(slug, { dispatch, queryFulfilled }) {
+        try {
+          const { data } = await queryFulfilled;
+          dispatch(
+            eventsApi.util.updateQueryData("eventDetail", slug, (draft) => {
+              draft.view_count = data.view_count;
+            })
+          );
+        } catch {
+          // The caller handles the failure; the cached count stays as the server last reported it.
+        }
+      },
     }),
     createEvent: builder.mutation<Event, EventCreateParams>({
       query: (params) => {

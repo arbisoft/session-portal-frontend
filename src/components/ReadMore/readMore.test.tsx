@@ -9,7 +9,7 @@ describe("ReadMore Component", () => {
     // eslint-disable-next-line max-len
     "Lorem ipsum dolor sit amet, consectetur adipiscing elit. Vestibulum accumsan arcu in nunc pharetra, ac consectetur nulla bibendum.";
 
-  it("renders the initial text correctly", () => {
+  it("should render the initial text correctly", () => {
     customRender(<ReadMore text={text} amountOfWords={5} showMoreText="Read more" showLessText="Read less" />);
 
     expect(screen.getByTestId("hidden-text")).not.toHaveTextContent(/Lorem ipsum dolor sit amet/);
@@ -20,7 +20,7 @@ describe("ReadMore Component", () => {
     expect(showMoreButton).not.toHaveTextContent("Read less");
   });
 
-  it("expands and collapses text when clicking 'Read more' and 'Read less'", () => {
+  it("should expand and collapse text when clicking 'Read more' and 'Read less'", () => {
     customRender(<ReadMore text={text} amountOfWords={5} showMoreText="Read more" showLessText="Read less" />);
 
     const showMoreButton = screen.getByText("Read more");
@@ -34,7 +34,7 @@ describe("ReadMore Component", () => {
     expect(screen.getByTestId("hidden-text")).toHaveClass("hidden");
   });
 
-  it("toggles expansion with keyboard (Enter and Space keys)", async () => {
+  it("should toggle expansion with keyboard (Enter and Space keys)", async () => {
     customRender(<ReadMore text={text} amountOfWords={5} showMoreText="Read more" showLessText="Read less" />);
 
     screen.getByTestId("show-more-button").focus();
@@ -46,7 +46,7 @@ describe("ReadMore Component", () => {
     expect(screen.getByTestId("hidden-text")).toHaveClass("hidden");
   });
 
-  it("calls onToggle with the new expanded state in word-limit mode", () => {
+  it("should call onToggle with the new expanded state in word-limit mode", () => {
     const onToggle = jest.fn();
     customRender(
       <ReadMore text={text} amountOfWords={5} showMoreText="Read more" showLessText="Read less" onToggle={onToggle} />
@@ -58,7 +58,7 @@ describe("ReadMore Component", () => {
     expect(onToggle.mock.calls).toEqual([[true], [false]]);
   });
 
-  it("does not show 'Read more' button if text is shorter than amountOfWords", () => {
+  it("should not show 'Read more' button if text is shorter than amountOfWords", () => {
     customRender(<ReadMore text="Short text" amountOfWords={10} showMoreText="Read more" showLessText="Read less" />);
 
     expect(screen.getByText("Short text")).toBeInTheDocument();

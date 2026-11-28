@@ -1,7 +1,7 @@
 {
   "purpose": "Research ledger for the claude-config-maintainer agent. Committed. Do not hand-edit researched versions; use `node .claude/scripts/config-audit.mjs --update-state <pkg...>` after actually researching a package.",
   "staleAfterDays": 30,
-  "lastResearchAt": "2026-11-06T13:28:52.906Z",
+  "lastResearchAt": "2026-11-28T18:32:28.834Z",
   "tracked": [
     "next",
     "react",
@@ -34,12 +34,12 @@
       "checkedAt": "2026-11-06"
     },
     "@reduxjs/toolkit": {
-      "version": "2.13.0",
-      "checkedAt": "2026-11-06"
+      "version": "2.14.0",
+      "checkedAt": "2026-11-28"
     },
     "@sentry/nextjs": {
-      "version": "11.10.0",
-      "checkedAt": "2026-11-06"
+      "version": "11.11.0",
+      "checkedAt": "2026-11-28"
     },
     "eslint-plugin-react-hooks": {
       "version": "7.1.1",
@@ -60,6 +60,26 @@
     "react": {
       "version": "19.3.1",
       "checkedAt": "2026-11-06"
+    },
+    "typescript": {
+      "version": "5.9.3",
+      "checkedAt": "2026-11-28"
+    },
+    "react-hook-form": {
+      "version": "7.91.0",
+      "checkedAt": "2026-11-28"
+    },
+    "@playwright/test": {
+      "version": "1.65.0",
+      "checkedAt": "2026-11-28"
+    },
+    "release-it": {
+      "version": "21.1.2",
+      "checkedAt": "2026-11-28"
+    },
+    "husky": {
+      "version": "9.1.7",
+      "checkedAt": "2026-11-28"
     }
   },
   "allowedUnresolvedSymbols": [
@@ -126,6 +146,13 @@
       "decision": "candidate",
       "reason": "eslint-config-next 16.4+ supports ESLint 10, but the migration guide says nothing about eslint-plugin-import / react / react-hooks compatibility. Dependency change; verify plugin peer ranges first.",
       "date": "2026-11-06"
+    },
+    {
+      "topic": "Enforce import/no-extraneous-dependencies in eslint.config.mjs (devDependencies and undeclared packages banned outside tests/stories)",
+      "source": "https://github.com/import-js/eslint-plugin-import/blob/main/docs/rules/no-extraneous-dependencies.md",
+      "decision": "candidate",
+      "reason": "Production code imported @faker-js/faker (devDependency) and semver (undeclared transitive); architecture-guardian now checks this by hand. Making it a lint error is an application config change.",
+      "date": "2026-11-28"
     }
   ]
 }

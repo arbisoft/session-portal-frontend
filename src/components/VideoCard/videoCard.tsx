@@ -7,8 +7,8 @@ import { useColorScheme } from "@mui/material/styles";
 import Typography, { TypographyProps } from "@mui/material/Typography";
 import clsx from "clsx";
 import Image from "next/image";
-import Link from "next/link";
 
+import Link from "@/components/AppLink";
 import { DEFAULT_THUMBNAIL } from "@/constants/constants";
 import { BLUR_DATA_URI } from "@/constants/images";
 import { ANALYTICS_CATEGORY, GA_EVENTS, trackEvent } from "@/utils/analytics";

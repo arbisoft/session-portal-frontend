@@ -44,6 +44,16 @@ Provides the authenticated application shell:
 - optional right sidebar region
 - auth redirect enforcement is handled by the proxy, not by this component
 
+### `AppLink`
+
+`src/components/AppLink/appLink.tsx` is the only wrapper around `next/link`. Import it as `import Link from "@/components/AppLink"`. It renders `next/link` with every prop it is given and always adds `prefetch={false}`, so a route and its RSC payload load only when the user actually navigates, never because a link scrolled into view or was hovered.
+
+- Props: `AppLinkProps`, which is `next/link`'s props without `prefetch`. Passing `prefetch` is a type error, and a value forced through anyway is overridden.
+- Used by `Navbar` (the logo and the staff-only "Upload a video" menu item), `Sidebar` (Home, playlists, tags), `VideoCard`, `VideoDetail` (`PresenterLink` and the tag chips) and `not-found.tsx`. MUI components use it through `component={Link}`; styled links wrap it with `styled(Link)`.
+- ESLint: `no-restricted-imports` blocks `next/link` everywhere; `eslint.config.mjs` turns the rule off only for `src/components/AppLink/**`.
+- Programmatic navigation (`router.push`) is unaffected.
+- Tests: `appLink.test.tsx` mocks `next/link` and checks that `prefetch` is always `false`.
+
 ### `Navbar`
 
 Used as the top navigation bar. Based on surrounding code and tests/stories, it also handles drawer toggle behavior. The account avatar shows the user's picture, or their initial when there is none.
@@ -129,6 +139,7 @@ Used on the video detail page and receives fields such as:
 - `posterAlt`
 - `playsInline`
 - `crossOrigin`
+- `onWatchThreshold` / `watchThresholdSeconds` (default `30`): called once per mounted player after that many seconds of video have played. Only time while Vidstack reports `playing` counts, so paused, buffering and seeking time is excluded (see [Video Detail](./modules/video-detail.md#view-count))
 - `controlsDelay` (milliseconds of inactivity during playback before the controls auto-hide; default `3000`, controls stay visible while paused)
 - `keyTarget` (`"document"` by default, or `"player"`): where Vidstack keyboard shortcuts listen. With `"document"` the arrow keys (and `j`/`l`) seek (5s, 10s with Shift), the number keys `0`-`9` jump to 0-90% of the video, Space/`k` toggles play, `m`/`f`/`c`/`i` toggle mute/fullscreen/captions/picture-in-picture, and Up/Down change volume wherever focus is on the page. Vidstack ignores them while focus is in an input, textarea, select, contenteditable, menu item (`role=menuitem*`) or timer, and for Enter/Space on a `button` or `[role=button]`. The tradeoff is that Space and Up/Down no longer scroll the page (including when a plain link is focused). The shortcuts are bound to the first player on the page, which is fine because only the video detail page mounts one. With `"player"` they only work while focus is inside the player, which is why seeking silently stopped after clicking elsewhere on the page.
 

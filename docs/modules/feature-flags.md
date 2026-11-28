@@ -28,10 +28,10 @@ The flag is currently disabled regardless of version. The upload video UI is no 
 ```
 1. Check URL param: ?featureName=true  → force enable
 2. Check URL param: ?featureName=false → force disable
-3. Check config: enabled && semver.gte(packageVersion, minVersion)
+3. Check config: enabled && isVersionAtLeast(packageVersion, minVersion)
 ```
 
-URL params take full precedence over config. The semver check uses the `semver` package's `gte` function against `packageFile.version`.
+URL params take full precedence over config. The version check is `isVersionAtLeast`, a private helper in `src/hooks/useFeatureFlags.ts` (the `semver` package is not a dependency). It splits both versions on `.` and compares `major`, `minor` and `patch` as numbers, so `1.10.0` is newer than `1.3.6`; a missing part counts as `0`. It handles plain `major.minor.patch` versions only (no pre-release or build tags), which is all `package.json` and the flag config use. An empty `minVersion` is treated as `0.0.0`.
 
 ### Hook Usage
 

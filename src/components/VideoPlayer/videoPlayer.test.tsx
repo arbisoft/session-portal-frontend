@@ -166,7 +166,7 @@ describe("VideoPlayer", () => {
   });
 
   describe("Rendering", () => {
-    it("renders the video player with default props", () => {
+    it("should render the video player with default props", () => {
       render(<VideoPlayer {...defaultProps} />);
 
       expect(screen.getByTestId("media-player")).toBeInTheDocument();
@@ -175,7 +175,7 @@ describe("VideoPlayer", () => {
       expect(screen.getByTestId("default-video-layout")).toBeInTheDocument();
     });
 
-    it("renders with custom dimensions", () => {
+    it("should render with custom dimensions", () => {
       render(<VideoPlayer {...defaultProps} width="100%" height="500px" />);
 
       const container = screen.getByTestId("media-player").parentElement;
@@ -185,14 +185,14 @@ describe("VideoPlayer", () => {
       });
     });
 
-    it("renders with custom className", () => {
+    it("should render with custom className", () => {
       render(<VideoPlayer {...defaultProps} className="custom-player" />);
 
       const mediaPlayer = screen.getByTestId("media-player");
       expect(mediaPlayer).toHaveClass("player custom-player");
     });
 
-    it("renders poster with correct src and alt", () => {
+    it("should render poster with correct src and alt", () => {
       render(<VideoPlayer {...defaultProps} />);
 
       const poster = screen.getByTestId("poster");
@@ -200,7 +200,7 @@ describe("VideoPlayer", () => {
       expect(poster).toHaveAttribute("alt", "Test Poster");
     });
 
-    it("renders video with correct src and title", () => {
+    it("should render video with correct src and title", () => {
       render(<VideoPlayer {...defaultProps} />);
 
       const mediaPlayer = screen.getByTestId("media-player");
@@ -235,21 +235,21 @@ describe("VideoPlayer", () => {
   });
 
   describe("Play/Pause Functionality", () => {
-    it("shows play button when video is paused", () => {
+    it("should show play button when video is paused", () => {
       render(<VideoPlayer {...defaultProps} />);
 
       expect(screen.getByTestId("play-button")).toBeInTheDocument();
       expect(screen.getByTestId("play-circle-icon")).toBeInTheDocument();
     });
 
-    it("hides play button when video is playing", () => {
+    it("should hide play button when video is playing", () => {
       render(<VideoPlayer {...defaultProps} />);
       emitPlayerState({ paused: false });
 
       expect(screen.queryByTestId("play-button")).not.toBeInTheDocument();
     });
 
-    it("handles play button click", () => {
+    it("should handle play button click", () => {
       render(<VideoPlayer {...defaultProps} />);
 
       const playButton = screen.getByTestId("play-button");
@@ -260,13 +260,13 @@ describe("VideoPlayer", () => {
   });
 
   describe("Video State Management", () => {
-    it("subscribes to media state changes on mount", () => {
+    it("should subscribe to media state changes on mount", () => {
       render(<VideoPlayer {...defaultProps} />);
 
       expect(mockSubscribe).toHaveBeenCalledWith(expect.any(Function));
     });
 
-    it("calls onVideoEnded when video ends", async () => {
+    it("should call onVideoEnded when video ends", async () => {
       const onVideoEnded = jest.fn();
 
       render(<VideoPlayer {...defaultProps} onVideoEnded={onVideoEnded} />);
@@ -277,7 +277,7 @@ describe("VideoPlayer", () => {
       expect(onVideoEnded).toHaveBeenCalledTimes(1);
     });
 
-    it("does not call onVideoEnded when video has not ended", () => {
+    it("should not call onVideoEnded when video has not ended", () => {
       const onVideoEnded = jest.fn();
 
       render(<VideoPlayer {...defaultProps} onVideoEnded={onVideoEnded} />);
@@ -288,7 +288,7 @@ describe("VideoPlayer", () => {
       expect(onVideoEnded).not.toHaveBeenCalled();
     });
 
-    it("does not call onVideoEnded when callback is not provided", () => {
+    it("should not call onVideoEnded when callback is not provided", () => {
       render(<VideoPlayer {...defaultProps} />);
 
       const subscribeCallback = mockSubscribe.mock.calls[0][0];
@@ -298,14 +298,14 @@ describe("VideoPlayer", () => {
   });
 
   describe("Props Handling", () => {
-    it("applies crossOrigin prop correctly", () => {
+    it("should apply crossOrigin prop correctly", () => {
       render(<VideoPlayer {...defaultProps} crossOrigin={true} />);
 
       const mediaPlayer = screen.getByTestId("media-player");
       expect(mediaPlayer).toHaveAttribute("data-src", "https://example.com/video.mp4");
     });
 
-    it("uses default width when not provided", () => {
+    it("should use default width when not provided", () => {
       render(<VideoPlayer {...defaultProps} />);
 
       const container = screen.getByTestId("media-player").parentElement;
@@ -336,7 +336,7 @@ describe("VideoPlayer", () => {
       expect(getMediaPlayerProps().controlsDelay).toBe(5000);
     });
 
-    it("handles missing poster props gracefully", () => {
+    it("should handle missing poster props gracefully", () => {
       const propsWithoutPoster = {
         ...defaultProps,
         posterSrc: "",
@@ -352,7 +352,7 @@ describe("VideoPlayer", () => {
   });
 
   describe("Player state subscription", () => {
-    it("updates play button visibility as the player reports play and pause", () => {
+    it("should update play button visibility as the player reports play and pause", () => {
       render(<VideoPlayer {...defaultProps} />);
       expect(screen.getByTestId("play-button")).toBeInTheDocument();
 
@@ -365,7 +365,7 @@ describe("VideoPlayer", () => {
   });
 
   describe("Component Lifecycle", () => {
-    it("cleans up subscription on unmount", () => {
+    it("should clean up subscription on unmount", () => {
       const unsubscribe = jest.fn();
       mockSubscribe.mockReturnValue(unsubscribe);
 
@@ -376,7 +376,7 @@ describe("VideoPlayer", () => {
       expect(unsubscribe).toHaveBeenCalledTimes(1);
     });
 
-    it("updates subscription when onVideoEnded prop changes", () => {
+    it("should update subscription when onVideoEnded prop changes", () => {
       const onVideoEnded1 = jest.fn();
       const onVideoEnded2 = jest.fn();
 
@@ -391,7 +391,7 @@ describe("VideoPlayer", () => {
   });
 
   describe("Error Handling", () => {
-    it("handles missing video source gracefully", () => {
+    it("should handle missing video source gracefully", () => {
       const propsWithoutSrc = {
         ...defaultProps,
         videoSrc: "",
@@ -400,7 +400,7 @@ describe("VideoPlayer", () => {
       expect(() => render(<VideoPlayer {...propsWithoutSrc} />)).not.toThrow();
     });
 
-    it("handles component errors gracefully", () => {
+    it("should handle component errors gracefully", () => {
       const consoleSpy = jest.spyOn(console, "error").mockImplementation();
       const invalidProps = {
         ...defaultProps,
@@ -414,7 +414,7 @@ describe("VideoPlayer", () => {
   });
 
   describe("Accessibility", () => {
-    it("includes proper attributes for accessibility", () => {
+    it("should include proper attributes for accessibility", () => {
       render(<VideoPlayer {...defaultProps} />);
 
       const mediaPlayer = screen.getByTestId("media-player");
@@ -424,7 +424,7 @@ describe("VideoPlayer", () => {
       expect(poster).toHaveAttribute("alt", "Test Poster");
     });
 
-    it("provides accessible play button", () => {
+    it("should provide accessible play button", () => {
       render(<VideoPlayer {...defaultProps} />);
 
       const playButton = screen.getByTestId("play-button");
@@ -616,6 +616,27 @@ describe("VideoPlayer", () => {
   });
 
   describe("Watch threshold", () => {
+    type WatchState = { currentTime?: number; playing?: boolean; seeking?: boolean };
+
+    // The watch-time subscription is the last one the player creates when onWatchThreshold is passed.
+    const emitWatch = (state: WatchState) => {
+      const callback = mockSubscribe.mock.calls.at(-1)![0];
+      act(() => callback({ currentTime: 0, playing: true, seeking: false, ...state }));
+    };
+
+    // Plays from `from` to `to` seconds of video in the quarter-second steps vidstack's time updates arrive in.
+    const play = (from: number, to: number) => {
+      for (let time = from; time <= to; time += 0.25) {
+        emitWatch({ currentTime: time });
+      }
+    };
+
+    const renderWatched = (props: Partial<VideoPlayerProps> = {}) => {
+      const onWatchThreshold = jest.fn();
+      render(<VideoPlayer {...defaultProps} onWatchThreshold={onWatchThreshold} watchThresholdSeconds={5} {...props} />);
+      return onWatchThreshold;
+    };
+
     beforeEach(() => {
       jest.useFakeTimers();
     });
@@ -624,37 +645,23 @@ describe("VideoPlayer", () => {
       jest.useRealTimers();
     });
 
-    it("should call onWatchThreshold once after the default threshold of playing time", () => {
-      const onWatchThreshold = jest.fn();
+    it("should call onWatchThreshold once after the default threshold of played video", () => {
+      const onWatchThreshold = renderWatched({ watchThresholdSeconds: undefined });
 
-      render(<VideoPlayer {...defaultProps} onWatchThreshold={onWatchThreshold} />);
-      emitPlayerState({ paused: false });
-
-      act(() => {
-        jest.advanceTimersByTime(29_000);
-      });
+      play(0, 29.5);
       expect(onWatchThreshold).not.toHaveBeenCalled();
 
-      act(() => {
-        jest.advanceTimersByTime(60_000);
-      });
+      play(29.75, 90);
       expect(onWatchThreshold).toHaveBeenCalledTimes(1);
     });
 
     it("should track video_watch_threshold once when the threshold is reached", () => {
-      (sendGTMEvent as jest.Mock).mockClear();
+      renderWatched();
 
-      render(<VideoPlayer {...defaultProps} onWatchThreshold={jest.fn()} watchThresholdSeconds={5} />);
-      emitPlayerState({ paused: false });
-
-      act(() => {
-        jest.advanceTimersByTime(4_000);
-      });
+      play(0, 4.75);
       expect(sendGTMEvent).not.toHaveBeenCalledWith(expect.objectContaining({ event: GA_EVENTS.VIDEO_WATCH_THRESHOLD }));
 
-      act(() => {
-        jest.advanceTimersByTime(60_000);
-      });
+      play(5, 20);
 
       const thresholdCalls = (sendGTMEvent as jest.Mock).mock.calls.filter(
         ([payload]) => payload.event === GA_EVENTS.VIDEO_WATCH_THRESHOLD
@@ -668,24 +675,10 @@ describe("VideoPlayer", () => {
       });
     });
 
-    it("should respect a custom watchThresholdSeconds", () => {
-      const onWatchThreshold = jest.fn();
-
-      render(<VideoPlayer {...defaultProps} onWatchThreshold={onWatchThreshold} watchThresholdSeconds={5} />);
-      emitPlayerState({ paused: false });
-
-      act(() => {
-        jest.advanceTimersByTime(5_000);
-      });
-
-      expect(onWatchThreshold).toHaveBeenCalledTimes(1);
-    });
-
     it("should not count time while the video is paused", () => {
-      const onWatchThreshold = jest.fn();
+      const onWatchThreshold = renderWatched();
 
-      render(<VideoPlayer {...defaultProps} onWatchThreshold={onWatchThreshold} watchThresholdSeconds={5} />);
-
+      emitWatch({ playing: false, currentTime: 0 });
       act(() => {
         jest.advanceTimersByTime(60_000);
       });
@@ -693,51 +686,84 @@ describe("VideoPlayer", () => {
       expect(onWatchThreshold).not.toHaveBeenCalled();
     });
 
-    it("should count a view when playback starts after mount without any parent re-render", () => {
-      const onWatchThreshold = jest.fn();
+    it("should not count time while the video is buffering, and resume from the played total", () => {
+      const onWatchThreshold = renderWatched();
 
-      render(<VideoPlayer {...defaultProps} onWatchThreshold={onWatchThreshold} watchThresholdSeconds={5} />);
-      emitPlayerState({ paused: false });
-
-      act(() => {
-        jest.advanceTimersByTime(5_000);
-      });
-
-      expect(onWatchThreshold).toHaveBeenCalledTimes(1);
-    });
-
-    it("should stop counting while paused and resume from the accumulated time", () => {
-      const onWatchThreshold = jest.fn();
-
-      render(<VideoPlayer {...defaultProps} onWatchThreshold={onWatchThreshold} watchThresholdSeconds={5} />);
-      emitPlayerState({ paused: false });
-      act(() => {
-        jest.advanceTimersByTime(3_000);
-      });
-
-      emitPlayerState({ paused: true });
+      play(0, 3);
+      // vidstack clears `playing` while it waits for data, even though the video is not paused.
+      emitWatch({ playing: false, currentTime: 3 });
       act(() => {
         jest.advanceTimersByTime(60_000);
       });
       expect(onWatchThreshold).not.toHaveBeenCalled();
 
-      emitPlayerState({ paused: false });
-      act(() => {
-        jest.advanceTimersByTime(2_000);
-      });
+      play(3, 4.75);
+      expect(onWatchThreshold).not.toHaveBeenCalled();
+
+      emitWatch({ currentTime: 5 });
       expect(onWatchThreshold).toHaveBeenCalledTimes(1);
     });
 
-    it("should not start counting when onWatchThreshold is not provided", () => {
+    it("should count video time, so faster playback reaches the threshold after the same amount of video", () => {
+      const onWatchThreshold = renderWatched();
+
+      // At 2x, each quarter-second update moves the video on by half a second.
+      for (let time = 0; time <= 4.5; time += 0.5) emitWatch({ currentTime: time });
+      expect(onWatchThreshold).not.toHaveBeenCalled();
+
+      emitWatch({ currentTime: 5 });
+      expect(onWatchThreshold).toHaveBeenCalledTimes(1);
+    });
+
+    it("should not count a seek as watched time", () => {
+      const onWatchThreshold = renderWatched();
+
+      play(0, 2);
+      emitWatch({ seeking: true, currentTime: 60 });
+      play(60, 62.75);
+      expect(onWatchThreshold).not.toHaveBeenCalled();
+
+      emitWatch({ currentTime: 63 });
+      expect(onWatchThreshold).toHaveBeenCalledTimes(1);
+    });
+
+    it("should ignore a time jump that arrives without a seeking state", () => {
+      const onWatchThreshold = renderWatched();
+
+      play(0, 2);
+      emitWatch({ currentTime: 40 });
+      expect(onWatchThreshold).not.toHaveBeenCalled();
+
+      play(40, 42.75);
+      expect(onWatchThreshold).not.toHaveBeenCalled();
+
+      emitWatch({ currentTime: 43 });
+      expect(onWatchThreshold).toHaveBeenCalledTimes(1);
+    });
+
+    it("should keep adding up watched time across a replay on the same page", () => {
+      const onWatchThreshold = renderWatched();
+
+      play(0, 3);
+      emitWatch({ playing: false, currentTime: 3 });
+
+      play(0, 1.75);
+      expect(onWatchThreshold).not.toHaveBeenCalled();
+
+      emitWatch({ currentTime: 2 });
+      expect(onWatchThreshold).toHaveBeenCalledTimes(1);
+    });
+
+    it("should not subscribe to watch time when onWatchThreshold is not provided", () => {
       render(<VideoPlayer {...defaultProps} />);
-      emitPlayerState({ paused: false });
 
+      expect(mockSubscribe).toHaveBeenCalledTimes(1);
       expect(jest.getTimerCount()).toBe(0);
     });
   });
 
   describe("TypeScript Type Safety", () => {
-    it("accepts all valid VideoPlayerProps", () => {
+    it("should accept all valid VideoPlayerProps", () => {
       const validProps: VideoPlayerProps = {
         videoSrc: "test.mp4",
         title: "Test Video",
@@ -754,7 +780,7 @@ describe("VideoPlayer", () => {
       expect(() => render(<VideoPlayer {...validProps} />)).not.toThrow();
     });
 
-    it("works with minimal required props", () => {
+    it("should work with minimal required props", () => {
       const minimalProps: VideoPlayerProps = {
         videoSrc: "test.mp4",
         title: "Test Video",

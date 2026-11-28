@@ -76,6 +76,8 @@ export class UploadManager {
   private file: File | null = null;
   private fingerprint: FileFingerprint | null = null;
   private sessionId: string | null = null;
+  // The session picked from the unfinished-uploads list, kept so a restart attaches to it again instead of creating one.
+  private attachSessionId: string | undefined = undefined;
   private runAbort: AbortController | null = null;
   private chunkAbort: AbortController | null = null;
   private loopActive = false;
@@ -108,6 +110,7 @@ export class UploadManager {
   start(file: File, options: StartOptions = {}): Promise<void> {
     this.abortRun();
     this.file = file;
+    this.attachSessionId = options.sessionId;
     this.fingerprint = buildFingerprint(file);
     this.paused = false;
     this.failuresInRow = 0;
@@ -143,7 +146,7 @@ export class UploadManager {
     const canRestart = this.snapshot.stalled || (phase === "failed" && current?.retryable);
     if (!canRestart || !this.file) return undefined;
     this.emit({ type: "continued" });
-    return this.start(this.file);
+    return this.start(this.file, { sessionId: this.attachSessionId });
   }
 
   async cancel() {

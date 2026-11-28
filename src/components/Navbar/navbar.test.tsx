@@ -167,6 +167,15 @@ describe("Navbar Component", () => {
     expect(mockNavigateTo).toHaveBeenCalledWith("searchResult", { search: "some test search" });
   });
 
+  test("should track a search submit without sending the search term", () => {
+    customRender(<Navbar />);
+    const searchInput = screen.getByPlaceholderText("Search...");
+    fireEvent.change(searchInput, { target: { value: "Jane Doe" } });
+    fireEvent.submit(searchInput.closest("form")!);
+
+    expect(sendGTMEvent).toHaveBeenCalledWith({ event: GA_EVENTS.SEARCH_SUBMIT, event_category: ANALYTICS_CATEGORY.SEARCH });
+  });
+
   test("should display tooltip on avatar button hover", async () => {
     customRender(<Navbar />);
 
@@ -226,7 +235,7 @@ describe("Navbar Component", () => {
     expect(asFragment()).toMatchSnapshot();
   });
 
-  it("hides Upload a video menu item for non-staff users", () => {
+  it("should hide Upload a video menu item for non-staff users", () => {
     mockSelectors(false);
 
     customRender(<Navbar />);
@@ -234,7 +243,7 @@ describe("Navbar Component", () => {
     expect(screen.queryByText("Upload a video")).not.toBeInTheDocument();
   });
 
-  it("shows Upload a video menu item for staff users", () => {
+  it("should show Upload a video menu item for staff users", () => {
     mockSelectors(true);
 
     customRender(<Navbar />);
@@ -242,7 +251,7 @@ describe("Navbar Component", () => {
     expect(screen.getByText("Upload a video")).toBeInTheDocument();
   });
 
-  it("tracks nav_upload_video_click when Upload a video is clicked", () => {
+  it("should track nav_upload_video_click when Upload a video is clicked", () => {
     mockSelectors(true);
 
     customRender(<Navbar />);
@@ -255,7 +264,7 @@ describe("Navbar Component", () => {
     });
   });
 
-  it("calls onDrawerToggle when Enter key is pressed", () => {
+  it("should call onDrawerToggle when Enter key is pressed", () => {
     const mockToggle = jest.fn();
 
     render(<Navbar shouldShowDrawer onDrawerToggle={mockToggle} />);
@@ -266,7 +275,7 @@ describe("Navbar Component", () => {
     expect(mockToggle).toHaveBeenCalledTimes(1);
   });
 
-  it("calls onDrawerToggle when Space key is pressed", () => {
+  it("should call onDrawerToggle when Space key is pressed", () => {
     const mockToggle = jest.fn();
 
     render(<Navbar shouldShowDrawer onDrawerToggle={mockToggle} />);
@@ -276,13 +285,13 @@ describe("Navbar Component", () => {
     expect(mockToggle).toHaveBeenCalledTimes(1);
   });
 
-  it("has aria-label='open drawer' when closed", () => {
+  it("should have aria-label='open drawer' when closed", () => {
     render(<Navbar shouldShowDrawer />);
     const toggleButton = screen.getByTestId("open-drawer");
     expect(toggleButton).toHaveAttribute("aria-label", "open drawer");
   });
 
-  it("tracks a close action and has aria-label='close drawer' when the drawer is open", () => {
+  it("should track a close action and have aria-label='close drawer' when the drawer is open", () => {
     const mockToggle = jest.fn();
 
     render(<Navbar shouldShowDrawer isDrawerOpen onDrawerToggle={mockToggle} />);
@@ -296,7 +305,7 @@ describe("Navbar Component", () => {
     expect(mockToggle).toHaveBeenCalledTimes(1);
   });
 
-  it("sets empty searchQuery when URL param is missing", () => {
+  it("should set empty searchQuery when URL param is missing", () => {
     (useSearchParams as jest.Mock).mockReturnValue({
       get: jest.fn().mockReturnValue(null),
     });

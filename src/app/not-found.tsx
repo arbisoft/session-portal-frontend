@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-
+import Link from "@/components/AppLink";
 import Button from "@/components/Button";
 import EmptyState from "@/components/EmptyState";
 

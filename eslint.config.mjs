@@ -232,8 +232,8 @@ export default defineConfig([
           message: "Do not use JSON.parse(JSON.stringify(...)) for deep copy. Use structuredClone instead.",
         },
         {
-          selector: "CallExpression[callee.name=test][arguments.0.value!=/^should/]",
-          message: "test should start with should",
+          selector: "CallExpression[callee.name=/^(it|test)$/][arguments.0.value!=/^should/]",
+          message: "it/test names should start with should",
         },
       ],
       /* eslint-enable max-len */
@@ -250,6 +250,10 @@ export default defineConfig([
               name: "@mui/icons-material",
               message: "Please use \"import IconName from '@mui/icons-material/IconName'\" instead.",
             },
+            {
+              name: "next/link",
+              message: "Please use \"import Link from '@/components/AppLink'\" instead (it disables prefetching on every link).",
+            },
           ],
         },
       ],
@@ -262,6 +266,13 @@ export default defineConfig([
           singleQuote: false,
         },
       ],
+    },
+  },
+  {
+    // AppLink is the one sanctioned wrapper around next/link.
+    files: ["src/components/AppLink/**"],
+    rules: {
+      "no-restricted-imports": "off",
     },
   },
   {

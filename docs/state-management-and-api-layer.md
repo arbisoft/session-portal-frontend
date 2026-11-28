@@ -188,7 +188,7 @@ GET /events/recommendations/{id}/?page=1&page_size=10
 Observed custom behavior includes:
 
 - custom `serializeQueryArgs`
-- result merging for virtualized scrolling
+- result merging for virtualized scrolling; fetching page 1 again resets the list (both `getEvents` and `recommendation`)
 - duplicate prevention by event ID
 - `forceRefetch` using `lodash/isEqual`
 
@@ -214,6 +214,6 @@ type ErrorType = {
 
 ## Notes and Gaps
 
-- `invalidatesTags` is used only by the upload-related mutations (`createTag`, `createEvent`); `incrementViewCount` does not invalidate anything, so `view_count` in the cached detail is refreshed only on refetch (the page shows the mutation's response instead).
+- `invalidatesTags` is used only by the upload-related mutations (`createTag`, `createEvent`); `incrementViewCount` does not invalidate anything. Instead, its `onQueryStarted` writes the returned `view_count` into the `eventDetail` cache entry for the same slug with `updateQueryData`, so no refetch is needed. A failed request leaves the cache unchanged.
 - Only frontend-visible API paths are documented here; backend response contracts may be broader than the inferred model types.
 - The repository does not include canonical backend error response examples, so exact non-`401` error payload shapes should be confirmed from the backend service.

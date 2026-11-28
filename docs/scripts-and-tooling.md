@@ -70,5 +70,5 @@ Storybook dependencies and scripts are present, indicating component exploration
 
 - `generate:resource` is a leftover: Hygen is not in `package.json` dependencies and there is no `_templates/` directory (the project removed Hygen in March 2025). Running it will fail.
 - Prettier formatting is enforced through `eslint-plugin-prettier` and can also be run directly with `npm run format` / `npm run format:check`. `npm run lint -- --fix` applies auto-fixable changes.
-- ESLint enforces many custom architectural/performance restrictions such as sorted imports, `no-console` (except `warn`/`error`), test names starting with `should`, restricted MUI import paths, and React Hook Form performance rules.
+- ESLint enforces many custom architectural/performance restrictions such as sorted imports, `no-console` (except `warn`/`error`), test names starting with `should`, restricted MUI import paths, a ban on importing `next/link` directly (use `@/components/AppLink`), and React Hook Form performance rules.
 - The `build:e2e` script bootstraps `.env.local` from `example.env.local` (using `cp -n` to avoid overwriting) before building. Useful in CI environments where `.env.local` is not committed.

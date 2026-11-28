@@ -17,7 +17,7 @@ describe("ThemeToggle", () => {
     jest.clearAllMocks();
   });
 
-  it("renders light mode icon when current mode is dark", () => {
+  it("should render light mode icon when current mode is dark", () => {
     (useColorScheme as jest.Mock).mockReturnValue({
       mode: "dark",
       setMode: mockSetMode,
@@ -30,7 +30,7 @@ describe("ThemeToggle", () => {
     expect(screen.getByTestId("Brightness7Icon")).toBeInTheDocument();
   });
 
-  it("renders dark mode icon when current mode is light", () => {
+  it("should render dark mode icon when current mode is light", () => {
     (useColorScheme as jest.Mock).mockReturnValue({
       mode: "light",
       setMode: mockSetMode,
@@ -43,7 +43,7 @@ describe("ThemeToggle", () => {
     expect(screen.getByTestId("Brightness4Icon")).toBeInTheDocument();
   });
 
-  it("toggles from dark to light mode on click", () => {
+  it("should toggle from dark to light mode on click", () => {
     (useColorScheme as jest.Mock).mockReturnValue({
       mode: "dark",
       setMode: mockSetMode,
@@ -57,7 +57,7 @@ describe("ThemeToggle", () => {
     expect(mockSetMode).toHaveBeenCalledWith("light");
   });
 
-  it("toggles from light to dark mode on click", () => {
+  it("should toggle from light to dark mode on click", () => {
     (useColorScheme as jest.Mock).mockReturnValue({
       mode: "light",
       setMode: mockSetMode,
@@ -71,7 +71,7 @@ describe("ThemeToggle", () => {
     expect(mockSetMode).toHaveBeenCalledWith("dark");
   });
 
-  it("matches snapshot", () => {
+  it("should match snapshot", () => {
     (useColorScheme as jest.Mock).mockReturnValue({
       mode: "light",
       setMode: mockSetMode,

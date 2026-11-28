@@ -163,7 +163,7 @@ Determine commit type based on diff patterns.
 | build    | build system changes (Next.js config, tsconfig, Dockerfiles)  |
 | ci       | `.github/workflows/` changes                                  |
 
-This repo **has** a real Jest test suite with enforced 80% branch/function/line coverage thresholds (`npm run test:cov`) — use `test` freely when a commit's diff is test-only, and do suggest adding/adjusting test coverage in PR checklists when relevant. ESLint (`import/order`, `no-restricted-syntax` for RHF/`React.use*` patterns, `test()` names must start with "should"), Prettier, TypeScript, and a Husky pre-commit hook (`lint` → `test:cov` → `build`) are all enforced — don't claim otherwise.
+This repo **has** a real Jest test suite with enforced 80% branch/function/line coverage thresholds (`npm run test:cov`) — use `test` freely when a commit's diff is test-only, and do suggest adding/adjusting test coverage in PR checklists when relevant. ESLint (`import/order`, `no-restricted-syntax` for RHF/`React.use*` patterns, `it()`/`test()` names must start with "should"), Prettier, TypeScript, and a Husky pre-commit hook (`lint` → `test:cov` → `build`) are all enforced — don't claim otherwise.
 
 ---
 

@@ -28,7 +28,7 @@ The system exposes two ways to trigger a notification:
 2. **Singleton manager** (`notificationManager`): used outside React, such as in `customBaseQuery`.
    ```ts
    import { notificationManager } from "@/components/Notification";
-   notificationManager.showNotification({ message: errors[0].message, severity: "error" });
+   notificationManager.showNotification({ message: errors[0]?.message ?? "Something went wrong.", severity: "error" });
    ```
 
 Both paths call methods on the same `NotificationManager` instance.

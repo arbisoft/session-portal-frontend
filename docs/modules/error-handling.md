@@ -45,7 +45,7 @@ Every API response passes through `customBaseQuery`. On error:
 
 1. **401 Unauthorized**: dispatches `logout()` to Redux (except for resumable video uploads, which handle it themselves: see [Upload Video](./upload-video.md)). This resets the login slice to `initialState`, clearing user info. The user will be redirected to `/login` on the next navigation attempt (handled by the proxy).
 
-2. **Any error** (when `showErrorToast` is not explicitly set to `false`): calls `parseError(result.error.data, result.error.status)` and passes `errors[0].message` to `notificationManager.showNotification`.
+2. **Any error** (when `showErrorToast` is not explicitly set to `false`): calls `parseError(result.error.data, result.error.status)` and passes `errors[0].message` to `notificationManager.showNotification`. When `parseError` returns no messages (for example `{ "non_field_errors": [] }`), the toast falls back to "Something went wrong."
 
 The `showErrorToast` option defaults to `true` and can be set to `false` in `extraOptions` when calling an endpoint, to suppress the automatic toast for that specific call.
 
@@ -55,7 +55,7 @@ The `showErrorToast` option defaults to `true` and can be set to `false` in `ext
 useGetEventsQuery(params, { showErrorToast: false } as ExtraOptions);
 ```
 
-No current endpoint in the codebase suppresses toasts — all errors surface automatically.
+Only `getMe` (`src/redux/login/apiSlice.ts`, the `AuthSession` check) sets `showErrorToast: false` as endpoint `extraOptions`; every other endpoint surfaces its errors automatically.
 
 ## What Is Not Handled Here
 

@@ -428,6 +428,24 @@ describe("eventsApi endpoints", () => {
     await waitFor(() => expect(result.current.data?.results.length).toBe(2));
   });
 
+  it("should reset the recommendation list when page 1 is fetched again", async () => {
+    const makeVideo = (id: number) => ({ id, title: `Video ${id}`, slug: `video-${id}` });
+    const args = { id: "reset-video", page_size: 10 };
+
+    fetchMock.mockResponseOnce(JSON.stringify({ count: 2, next: "n", previous: null, results: [makeVideo(1)] }));
+    await store.dispatch(eventsApi.endpoints.recommendation.initiate({ ...args, page: 1 }, { forceRefetch: true }));
+
+    fetchMock.mockResponseOnce(JSON.stringify({ count: 2, next: null, previous: "p", results: [makeVideo(2)] }));
+    const second = await store.dispatch(
+      eventsApi.endpoints.recommendation.initiate({ ...args, page: 2 }, { forceRefetch: true })
+    );
+    expect(second.data?.results).toHaveLength(2);
+
+    fetchMock.mockResponseOnce(JSON.stringify({ count: 1, next: null, previous: null, results: [makeVideo(3)] }));
+    const reset = await store.dispatch(eventsApi.endpoints.recommendation.initiate({ ...args, page: 1 }, { forceRefetch: true }));
+    expect(reset.data?.results).toEqual([makeVideo(3)]);
+  });
+
   it("should fetch playlist successfully", async () => {
     fetchMock.mockResponseOnce(
       JSON.stringify([
@@ -476,5 +494,33 @@ describe("eventsApi endpoints", () => {
     const request = fetchMock.mock.calls[fetchMock.mock.calls.length - 1][0] as Request;
     expect(request.method).toBe("POST");
     expect(request.url).toContain("/bff/events/videoasset/my-video/view");
+  });
+
+  describe("incrementViewCount cache update", () => {
+    const cachedViewCount = (slug: string) => eventsApi.endpoints.eventDetail.select(slug)(store.getState()).data?.view_count;
+
+    it("should write the counted value into that video's cached detail only", async () => {
+      fetchMock.mockResponseOnce(JSON.stringify({ view_count: 0 }));
+      await store.dispatch(eventsApi.endpoints.eventDetail.initiate("counted-video"));
+      fetchMock.mockResponseOnce(JSON.stringify({ view_count: 7 }));
+      await store.dispatch(eventsApi.endpoints.eventDetail.initiate("other-video"));
+
+      fetchMock.mockResponseOnce(JSON.stringify({ view_count: 1 }));
+      await store.dispatch(eventsApi.endpoints.incrementViewCount.initiate("counted-video"));
+
+      expect(cachedViewCount("counted-video")).toBe(1);
+      expect(cachedViewCount("other-video")).toBe(7);
+    });
+
+    it("should keep the cached count when the view request fails", async () => {
+      fetchMock.mockResponseOnce(JSON.stringify({ view_count: 2 }));
+      await store.dispatch(eventsApi.endpoints.eventDetail.initiate("failing-video"));
+
+      fetchMock.mockResponseOnce(JSON.stringify({ detail: "boom" }), { status: 500 });
+      const result = await store.dispatch(eventsApi.endpoints.incrementViewCount.initiate("failing-video"));
+
+      expect(result.error).toBeDefined();
+      expect(cachedViewCount("failing-video")).toBe(2);
+    });
   });
 });

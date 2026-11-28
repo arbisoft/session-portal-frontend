@@ -1,8 +1,8 @@
 import Box from "@mui/material/Box";
 import { chipClasses } from "@mui/material/Chip";
 import { styled, css, alpha } from "@mui/material/styles";
-import Link from "next/link";
 
+import Link from "@/components/AppLink";
 import { pxToRem } from "@/utils/styleUtils";
 
 // Shared by the video title (h1) and the "Session Details" heading (h2) so the two stay visually consistent.

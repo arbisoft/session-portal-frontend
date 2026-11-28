@@ -84,8 +84,9 @@ Notable enforced practices:
 - sorted imports with grouping
 - strict unused variable checking
 - `no-console` except `warn` and `error`
-- test names should start with `should`
+- `it()` and `test()` names must start with `should` (`no-restricted-syntax`)
 - restricted MUI import patterns
+- `next/link` imports are restricted (use `@/components/AppLink`, which disables prefetching); the rule is turned off only for `src/components/AppLink/**`
 - several custom restrictions for React Hook Form performance
 
 ## Commit Message Configuration

@@ -2,17 +2,20 @@
 
 import { Fragment, useCallback, useEffect, useState } from "react";
 
+import ErrorOutlineOutlinedIcon from "@mui/icons-material/ErrorOutlineOutlined";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
 import Skeleton from "@mui/material/Skeleton";
 import Typography from "@mui/material/Typography";
 import { skipToken } from "@reduxjs/toolkit/query";
 import { format } from "date-fns";
-import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Virtuoso } from "react-virtuoso";
 
+import Link from "@/components/AppLink";
+import Button from "@/components/Button";
 import MainLayoutContainer from "@/components/containers/MainLayoutContainer";
+import EmptyState from "@/components/EmptyState";
 import ReadMore from "@/components/ReadMore";
 import VideoCard from "@/components/VideoCard";
 import VideoPlayer from "@/components/VideoPlayer";
@@ -42,7 +45,6 @@ const VideoDetail = () => {
   const { navigateTo, getPageUrl } = useNavigation();
 
   const [page, setPage] = useState(1);
-  const [countedViews, setCountedViews] = useState<{ videoId: string; viewCount: number } | null>(null);
 
   const [incrementViewCount] = useIncrementViewCountMutation();
 
@@ -50,9 +52,16 @@ const VideoDetail = () => {
     videoId ? { id: videoId, page } : skipToken
   );
 
-  const { data, isFetching, isLoading, isUninitialized, error } = useEventDetailQuery(videoId ?? skipToken);
+  const { data, isFetching, isLoading, isUninitialized, error, refetch } = useEventDetailQuery(videoId ?? skipToken);
 
   const isDataLoading = isFetching || isLoading || isUninitialized;
+  // Only a video that does not exist sends the viewer away. A 401 is left to AuthSession's login redirect, and any
+  // other failure (5xx, gateway, network) gets a retry instead of silently losing the link the viewer opened.
+  const errorStatus = error && "status" in error ? error.status : undefined;
+  const isNotFound = errorStatus === 404;
+  const isRetryableError = !!error && !isNotFound && errorStatus !== 401;
+  const showRetry = isRetryableError && !isFetching;
+  const showSkeleton = !!error || isDataLoading;
   const playableVideoSlug = data?.video_file ? data.event?.slug : undefined;
 
   useEffect(() => {
@@ -60,24 +69,21 @@ const VideoDetail = () => {
   }, [data?.event?.title]);
 
   useEffect(() => {
-    if (!videoId || error) {
+    if (!videoId || isNotFound) {
       navigateTo("videos");
     }
-  }, [error]);
+  }, [videoId, isNotFound]);
 
   const handleWatchThreshold = useCallback(() => {
     incrementViewCount(videoId)
       .unwrap()
-      .then((res) => {
-        setCountedViews({ videoId, viewCount: res.view_count });
-        trackEvent(GA_EVENTS.VIDEO_VIEW_COUNTED, ANALYTICS_CATEGORY.VIDEO_PLAYER, { view_count: res.view_count });
-      })
+      // The mutation writes the new count into this video's cached detail, which re-renders the count below.
+      .then((res) => trackEvent(GA_EVENTS.VIDEO_VIEW_COUNTED, ANALYTICS_CATEGORY.VIDEO_PLAYER, { view_count: res.view_count }))
       // Errors are already surfaced by customBaseQuery; a failed view count must not become an unhandled rejection.
       .catch(() => trackEvent(GA_EVENTS.VIDEO_VIEW_COUNT_FAILED, ANALYTICS_CATEGORY.VIDEO_PLAYER));
   }, [videoId, incrementViewCount]);
 
-  const countedViewCount = countedViews?.videoId === videoId ? countedViews?.viewCount : undefined;
-  const displayedViewCount = countedViewCount ?? data?.view_count;
+  const displayedViewCount = data?.view_count;
   const dataEvent = data?.event;
   const presenters = (dataEvent?.presenters ?? [])
     .map((presenter) => ({ id: presenter.user_id, name: fullName(presenter) }))
@@ -116,9 +122,28 @@ const VideoDetail = () => {
         </Box>
       }
     >
-      {error || isDataLoading ? (
-        <SkeletonLoader />
-      ) : (
+      {showRetry && (
+        <EmptyState
+          heading="Something went wrong"
+          text="We couldn't load this video. Please try again."
+          icon={<ErrorOutlineOutlinedIcon sx={{ fontSize: 48 }} />}
+          ctas={[
+            <Button
+              variant="contained"
+              color="primary"
+              onClick={() => {
+                trackEvent(GA_EVENTS.VIDEO_DETAIL_RETRY_CLICK, ANALYTICS_CATEGORY.VIDEO_PLAYER, { status: errorStatus });
+                refetch();
+              }}
+              key="retry"
+            >
+              Retry
+            </Button>,
+          ]}
+        />
+      )}
+      {!showRetry && showSkeleton && <SkeletonLoader />}
+      {!showRetry && !showSkeleton && (
         <>
           {playableVideoSlug && (
             <VideoPlayer
@@ -161,9 +186,11 @@ const VideoDetail = () => {
                   </Fragment>
                 ))}
               </Typography>
-              <Typography color="textSecondary" component="time" dateTime={dataEvent?.event_time} tabIndex={0}>
-                {format(dataEvent?.event_time ?? "", "MMM dd, yyyy")}
-              </Typography>
+              {dataEvent?.event_time && (
+                <Typography color="textSecondary" component="time" dateTime={dataEvent.event_time} tabIndex={0}>
+                  {format(dataEvent.event_time, "MMM dd, yyyy")}
+                </Typography>
+              )}
               {displayedViewCount !== undefined && displayedViewCount !== null && (
                 <Typography color="textSecondary" variant="bodySmall" component="p" tabIndex={0}>
                   {displayedViewCount.toLocaleString()} {displayedViewCount === 1 ? "view" : "views"}

@@ -290,15 +290,15 @@ describe("generateYearList", () => {
 });
 
 describe("getQueryValue", () => {
-  it("returns first element if array is passed", () => {
+  it("should return first element if array is passed", () => {
     expect(getQueryValue(["abc", "def"])).toBe("abc");
   });
 
-  it("returns the same string if string is passed", () => {
+  it("should return the same string if string is passed", () => {
     expect(getQueryValue("xyz")).toBe("xyz");
   });
 
-  it("returns empty string when undefined is passed", () => {
+  it("should return empty string when undefined is passed", () => {
     expect(getQueryValue(undefined)).toBe("");
   });
 });
