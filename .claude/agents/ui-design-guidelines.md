@@ -69,6 +69,7 @@ The specifics below describe the UI system as of when this agent was written. Co
 - Every page needs one obvious starting point for the eye: the **player** on `/videos/[videoId]`, the **featured slider / first row** on `/videos`, the **result list** on `/videos/results`, the **form** on `/upload-video`, the **sign-in action** on `/login`. If you can't name the primary element of a changed page, the hierarchy is wrong.
 - Establish rank with type size/weight, spacing and position first — color and decoration last. Titles are `text.primary` and heavier; organizer, date, duration and other metadata are `text.secondary` and smaller (`bodySmall`). Labels are quieter than values.
 - Headings reflect structure (one page `h1`, then sensible nesting), not styling convenience — use the `variant` for look and `component` for semantics.
+- A `styled.tsx` tag selector must name the element `component` renders, not the `variant`: `<Typography variant="h4" component="h1">` is matched by `h1 {}`, and an `h4 {}` rule silently never applies.
 - Equal emphasis for unequal importance is a violation (e.g. a sidebar block shouting as loudly as the player).
 
 ### 4. Use restrained borders, radius, and shadows

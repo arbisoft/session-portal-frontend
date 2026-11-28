@@ -266,6 +266,12 @@ describe("VideoDetail", () => {
       expect(screen.getByTestId("video-player")).toHaveAttribute("data-poster", DEFAULT_THUMBNAIL);
     });
 
+    it("should let a long unbroken title wrap instead of widening the page", () => {
+      render(<VideoDetail />);
+
+      expect(screen.getByRole("heading", { level: 1, name: "A session" })).toHaveStyle({ overflowWrap: "anywhere" });
+    });
+
     it("should render a session that has no description or tags", () => {
       const { event } = buildDetailState().data;
       const bareEvent = { title: event.title, presenters: event.presenters, event_time: event.event_time };
