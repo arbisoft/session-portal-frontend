@@ -125,12 +125,13 @@ The session details are wrapped in an `<article aria-label="Session details for 
 
 ## Key Edge Cases
 
-| Scenario              | Behavior                                                           |
-| --------------------- | ------------------------------------------------------------------ |
-| Missing video file    | Player skipped; metadata still shows                               |
-| No thumbnail          | `DEFAULT_THUMBNAIL` (`/assets/images/temp-youtube-logo.webp`) used |
-| API error (404, 500)  | Redirect to `/videos`                                              |
-| No captions file      | No caption track rendered                                          |
-| Paused / short watch  | View is not counted until 30 seconds of playing time accumulate    |
-| No recommendations    | `Virtuoso` renders empty list; no empty state shown                |
-| No `videoId` in route | Queries skipped via `skipToken`; user is redirected to `/videos`   |
+| Scenario              | Behavior                                                                      |
+| --------------------- | ----------------------------------------------------------------------------- |
+| Missing video file    | Player skipped; metadata still shows                                          |
+| No thumbnail          | `DEFAULT_THUMBNAIL` (`/assets/images/temp-youtube-logo.webp`) used            |
+| API error (404, 500)  | Redirect to `/videos`                                                         |
+| No captions file      | No caption track rendered                                                     |
+| Paused / short watch  | View is not counted until 30 seconds of playing time accumulate               |
+| No recommendations    | `Virtuoso` renders empty list; no empty state shown                           |
+| No `videoId` in route | Queries skipped via `skipToken`; user is redirected to `/videos`              |
+| Long unbroken title   | The `<h1>` wraps (`overflow-wrap: anywhere`); the page never scrolls sideways |

@@ -20,7 +20,8 @@ export const StyledTitleSection = styled(Box, {
 
     min-width: 0;
 
-    h4 {
+    // Target the rendered element (Typography component="h1"), not the variant name, or the rule never applies.
+    h1 {
       font-size: ${HEADING_FONT_SIZE};
       overflow-wrap: anywhere;
       font-weight: 700;
@@ -83,7 +84,7 @@ export const StyledNotesSection = styled(Box, {
     padding-top: ${theme.spacing(2)};
     width: 100%;
 
-    h5 {
+    h2 {
       font-size: ${HEADING_FONT_SIZE};
       font-style: normal;
       font-weight: 400;
