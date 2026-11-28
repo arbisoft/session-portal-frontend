@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 
 import { act, render, waitFor } from "@testing-library/react";
 
+import { CurrentUser } from "@/models/Auth";
 import { selectCurrentUser } from "@/redux/login/selectors";
 import { loginActions } from "@/redux/login/slice";
 import { store } from "@/redux/store/configureStore";
@@ -18,7 +19,7 @@ jest.mock("next/navigation", () => ({
   useRouter: () => mockRouter,
 }));
 
-const me = {
+const me: CurrentUser = {
   id: 1,
   first_name: "Jane",
   last_name: "Doe",
@@ -140,29 +141,6 @@ describe("AuthSession", () => {
 
     await waitFor(() => expect(selectCurrentUser(store.getState() as never)).toEqual(me));
     expect(meCalls()).toHaveLength(1);
-  });
-
-  it("should not reuse a previous 401 after the user logs in again", async () => {
-    fetchMock.mockResponseOnce(JSON.stringify({ detail: "Given token not valid" }), { status: 401 });
-    const first = renderSession();
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledTimes(1));
-    first.unmount();
-
-    mockReplace.mockReset();
-    fetchMock.mockResponse(JSON.stringify(me));
-    renderSession();
-
-    await waitFor(() => expect(selectCurrentUser(store.getState() as never)).toEqual(me));
-    expect(mockReplace).not.toHaveBeenCalled();
-  });
-
-  it("should not redirect to an unsafe path", async () => {
-    mockPathname = "//evil.com";
-    fetchMock.mockResponse(JSON.stringify({ detail: "Given token not valid" }), { status: 401 });
-
-    renderSession();
-
-    await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/login"));
   });
 
   it("should not reuse a previous 401 after the user logs in again", async () => {
