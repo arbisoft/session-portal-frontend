@@ -1,3 +1,5 @@
+import { CurrentUser } from "@/models/Auth";
+
 import { selectCurrentUser, selectIsAuthenticated, selectIsStaff, selectUserRole } from "./selectors";
 
 const buildState = (userInfo: Record<string, unknown> | null) =>
@@ -17,11 +19,19 @@ describe("selectIsStaff", () => {
   });
 });
 
-const buildAuthState = (currentUser?: Record<string, unknown> | null) =>
+const buildAuthState = (currentUser?: CurrentUser | null) =>
   ({ login: { session: { user_info: null }, currentUser } }) as unknown as Parameters<typeof selectCurrentUser>[0];
 
 describe("current user selectors", () => {
-  const user = { id: 1, role: "admin", is_staff: true };
+  const user: CurrentUser = {
+    id: 1,
+    first_name: "Jane",
+    last_name: "Doe",
+    full_name: "Jane Doe",
+    email: "jane@arbisoft.com",
+    is_staff: true,
+    role: "admin",
+  };
 
   it("should return the verified user", () => {
     expect(selectCurrentUser(buildAuthState(user))).toEqual(user);
