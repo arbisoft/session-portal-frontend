@@ -616,6 +616,27 @@ describe("VideoPlayer", () => {
   });
 
   describe("Watch threshold", () => {
+    type WatchState = { currentTime?: number; playing?: boolean; seeking?: boolean };
+
+    // The watch-time subscription is the last one the player creates when onWatchThreshold is passed.
+    const emitWatch = (state: WatchState) => {
+      const callback = mockSubscribe.mock.calls.at(-1)![0];
+      act(() => callback({ currentTime: 0, playing: true, seeking: false, ...state }));
+    };
+
+    // Plays from `from` to `to` seconds of video in the quarter-second steps vidstack's time updates arrive in.
+    const play = (from: number, to: number) => {
+      for (let time = from; time <= to; time += 0.25) {
+        emitWatch({ currentTime: time });
+      }
+    };
+
+    const renderWatched = (props: Partial<VideoPlayerProps> = {}) => {
+      const onWatchThreshold = jest.fn();
+      render(<VideoPlayer {...defaultProps} onWatchThreshold={onWatchThreshold} watchThresholdSeconds={5} {...props} />);
+      return onWatchThreshold;
+    };
+
     beforeEach(() => {
       jest.useFakeTimers();
     });
@@ -624,37 +645,23 @@ describe("VideoPlayer", () => {
       jest.useRealTimers();
     });
 
-    it("should call onWatchThreshold once after the default threshold of playing time", () => {
-      const onWatchThreshold = jest.fn();
+    it("should call onWatchThreshold once after the default threshold of played video", () => {
+      const onWatchThreshold = renderWatched({ watchThresholdSeconds: undefined });
 
-      render(<VideoPlayer {...defaultProps} onWatchThreshold={onWatchThreshold} />);
-      emitPlayerState({ paused: false });
-
-      act(() => {
-        jest.advanceTimersByTime(29_000);
-      });
+      play(0, 29.5);
       expect(onWatchThreshold).not.toHaveBeenCalled();
 
-      act(() => {
-        jest.advanceTimersByTime(60_000);
-      });
+      play(29.75, 90);
       expect(onWatchThreshold).toHaveBeenCalledTimes(1);
     });
 
     it("should track video_watch_threshold once when the threshold is reached", () => {
-      (sendGTMEvent as jest.Mock).mockClear();
+      renderWatched();
 
-      render(<VideoPlayer {...defaultProps} onWatchThreshold={jest.fn()} watchThresholdSeconds={5} />);
-      emitPlayerState({ paused: false });
-
-      act(() => {
-        jest.advanceTimersByTime(4_000);
-      });
+      play(0, 4.75);
       expect(sendGTMEvent).not.toHaveBeenCalledWith(expect.objectContaining({ event: GA_EVENTS.VIDEO_WATCH_THRESHOLD }));
 
-      act(() => {
-        jest.advanceTimersByTime(60_000);
-      });
+      play(5, 20);
 
       const thresholdCalls = (sendGTMEvent as jest.Mock).mock.calls.filter(
         ([payload]) => payload.event === GA_EVENTS.VIDEO_WATCH_THRESHOLD
@@ -668,24 +675,10 @@ describe("VideoPlayer", () => {
       });
     });
 
-    it("should respect a custom watchThresholdSeconds", () => {
-      const onWatchThreshold = jest.fn();
-
-      render(<VideoPlayer {...defaultProps} onWatchThreshold={onWatchThreshold} watchThresholdSeconds={5} />);
-      emitPlayerState({ paused: false });
-
-      act(() => {
-        jest.advanceTimersByTime(5_000);
-      });
-
-      expect(onWatchThreshold).toHaveBeenCalledTimes(1);
-    });
-
     it("should not count time while the video is paused", () => {
-      const onWatchThreshold = jest.fn();
+      const onWatchThreshold = renderWatched();
 
-      render(<VideoPlayer {...defaultProps} onWatchThreshold={onWatchThreshold} watchThresholdSeconds={5} />);
-
+      emitWatch({ playing: false, currentTime: 0 });
       act(() => {
         jest.advanceTimersByTime(60_000);
       });
@@ -693,45 +686,78 @@ describe("VideoPlayer", () => {
       expect(onWatchThreshold).not.toHaveBeenCalled();
     });
 
-    it("should count a view when playback starts after mount without any parent re-render", () => {
-      const onWatchThreshold = jest.fn();
+    it("should not count time while the video is buffering, and resume from the played total", () => {
+      const onWatchThreshold = renderWatched();
 
-      render(<VideoPlayer {...defaultProps} onWatchThreshold={onWatchThreshold} watchThresholdSeconds={5} />);
-      emitPlayerState({ paused: false });
-
-      act(() => {
-        jest.advanceTimersByTime(5_000);
-      });
-
-      expect(onWatchThreshold).toHaveBeenCalledTimes(1);
-    });
-
-    it("should stop counting while paused and resume from the accumulated time", () => {
-      const onWatchThreshold = jest.fn();
-
-      render(<VideoPlayer {...defaultProps} onWatchThreshold={onWatchThreshold} watchThresholdSeconds={5} />);
-      emitPlayerState({ paused: false });
-      act(() => {
-        jest.advanceTimersByTime(3_000);
-      });
-
-      emitPlayerState({ paused: true });
+      play(0, 3);
+      // vidstack clears `playing` while it waits for data, even though the video is not paused.
+      emitWatch({ playing: false, currentTime: 3 });
       act(() => {
         jest.advanceTimersByTime(60_000);
       });
       expect(onWatchThreshold).not.toHaveBeenCalled();
 
-      emitPlayerState({ paused: false });
-      act(() => {
-        jest.advanceTimersByTime(2_000);
-      });
+      play(3, 4.75);
+      expect(onWatchThreshold).not.toHaveBeenCalled();
+
+      emitWatch({ currentTime: 5 });
       expect(onWatchThreshold).toHaveBeenCalledTimes(1);
     });
 
-    it("should not start counting when onWatchThreshold is not provided", () => {
+    it("should count video time, so faster playback reaches the threshold after the same amount of video", () => {
+      const onWatchThreshold = renderWatched();
+
+      // At 2x, each quarter-second update moves the video on by half a second.
+      for (let time = 0; time <= 4.5; time += 0.5) emitWatch({ currentTime: time });
+      expect(onWatchThreshold).not.toHaveBeenCalled();
+
+      emitWatch({ currentTime: 5 });
+      expect(onWatchThreshold).toHaveBeenCalledTimes(1);
+    });
+
+    it("should not count a seek as watched time", () => {
+      const onWatchThreshold = renderWatched();
+
+      play(0, 2);
+      emitWatch({ seeking: true, currentTime: 60 });
+      play(60, 62.75);
+      expect(onWatchThreshold).not.toHaveBeenCalled();
+
+      emitWatch({ currentTime: 63 });
+      expect(onWatchThreshold).toHaveBeenCalledTimes(1);
+    });
+
+    it("should ignore a time jump that arrives without a seeking state", () => {
+      const onWatchThreshold = renderWatched();
+
+      play(0, 2);
+      emitWatch({ currentTime: 40 });
+      expect(onWatchThreshold).not.toHaveBeenCalled();
+
+      play(40, 42.75);
+      expect(onWatchThreshold).not.toHaveBeenCalled();
+
+      emitWatch({ currentTime: 43 });
+      expect(onWatchThreshold).toHaveBeenCalledTimes(1);
+    });
+
+    it("should keep adding up watched time across a replay on the same page", () => {
+      const onWatchThreshold = renderWatched();
+
+      play(0, 3);
+      emitWatch({ playing: false, currentTime: 3 });
+
+      play(0, 1.75);
+      expect(onWatchThreshold).not.toHaveBeenCalled();
+
+      emitWatch({ currentTime: 2 });
+      expect(onWatchThreshold).toHaveBeenCalledTimes(1);
+    });
+
+    it("should not subscribe to watch time when onWatchThreshold is not provided", () => {
       render(<VideoPlayer {...defaultProps} />);
-      emitPlayerState({ paused: false });
 
+      expect(mockSubscribe).toHaveBeenCalledTimes(1);
       expect(jest.getTimerCount()).toBe(0);
     });
   });

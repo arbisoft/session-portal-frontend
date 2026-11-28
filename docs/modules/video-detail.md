@@ -105,7 +105,7 @@ When `captions_file` is present, `VideoPlayer` renders a default "English" `Trac
 
 ### View Count
 
-`VideoPlayer` accumulates playing time (paused time does not count). After `watchThresholdSeconds` (default 30) it fires the `video_watch_threshold` analytics event and calls `onWatchThreshold` once per mounted player. `VideoDetail` then calls `useIncrementViewCountMutation` (`POST /events/videoasset/{slug}/view/`) and shows the returned `view_count`; until then it shows `data.view_count`. A failed request is swallowed (errors are already toasted by `customBaseQuery`) and reported through the `video_view_count_failed` analytics event.
+`VideoPlayer` accumulates watched video time: it adds up `currentTime` advances only while Vidstack reports `playing`, which is false while paused, buffering (`waiting`) or seeking. A step larger than one second (a seek or a source reset) is ignored. Because it counts video time rather than wall-clock time, the threshold is the same amount of video at any playback rate. Watched time keeps adding up across replays on the same page until the view is counted. After `watchThresholdSeconds` (default 30) it fires the `video_watch_threshold` analytics event and calls `onWatchThreshold` once per mounted player. `VideoDetail` then calls `useIncrementViewCountMutation` (`POST /events/videoasset/{slug}/view/`). On success the mutation writes the returned `view_count` into that video's cached `eventDetail` entry, so the page (which always renders `data.view_count`) updates, and coming back to the video while the cache entry is alive shows the counted value. A failed request is swallowed (errors are already toasted by `customBaseQuery`), leaves the cached count unchanged and is reported through the `video_view_count_failed` analytics event.
 
 ### Presenters
 
@@ -131,7 +131,8 @@ The session details are wrapped in an `<article aria-label="Session details for 
 | No thumbnail          | `DEFAULT_THUMBNAIL` (`/assets/images/temp-youtube-logo.webp`) used            |
 | API error (404, 500)  | Redirect to `/videos`                                                         |
 | No captions file      | No caption track rendered                                                     |
-| Paused / short watch  | View is not counted until 30 seconds of playing time accumulate               |
+| Paused / short watch  | View is not counted until 30 seconds of video have played                     |
+| Buffering or seeking  | Time spent waiting for data, and seek jumps, do not count                     |
 | No recommendations    | `Virtuoso` renders empty list; no empty state shown                           |
 | No `videoId` in route | Queries skipped via `skipToken`; user is redirected to `/videos`              |
 | Long unbroken title   | The `<h1>` wraps (`overflow-wrap: anywhere`); the page never scrolls sideways |

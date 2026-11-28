@@ -477,4 +477,32 @@ describe("eventsApi endpoints", () => {
     expect(request.method).toBe("POST");
     expect(request.url).toContain("/bff/events/videoasset/my-video/view");
   });
+
+  describe("incrementViewCount cache update", () => {
+    const cachedViewCount = (slug: string) => eventsApi.endpoints.eventDetail.select(slug)(store.getState()).data?.view_count;
+
+    it("should write the counted value into that video's cached detail only", async () => {
+      fetchMock.mockResponseOnce(JSON.stringify({ view_count: 0 }));
+      await store.dispatch(eventsApi.endpoints.eventDetail.initiate("counted-video"));
+      fetchMock.mockResponseOnce(JSON.stringify({ view_count: 7 }));
+      await store.dispatch(eventsApi.endpoints.eventDetail.initiate("other-video"));
+
+      fetchMock.mockResponseOnce(JSON.stringify({ view_count: 1 }));
+      await store.dispatch(eventsApi.endpoints.incrementViewCount.initiate("counted-video"));
+
+      expect(cachedViewCount("counted-video")).toBe(1);
+      expect(cachedViewCount("other-video")).toBe(7);
+    });
+
+    it("should keep the cached count when the view request fails", async () => {
+      fetchMock.mockResponseOnce(JSON.stringify({ view_count: 2 }));
+      await store.dispatch(eventsApi.endpoints.eventDetail.initiate("failing-video"));
+
+      fetchMock.mockResponseOnce(JSON.stringify({ detail: "boom" }), { status: 500 });
+      const result = await store.dispatch(eventsApi.endpoints.incrementViewCount.initiate("failing-video"));
+
+      expect(result.error).toBeDefined();
+      expect(cachedViewCount("failing-video")).toBe(2);
+    });
+  });
 });

@@ -42,7 +42,6 @@ const VideoDetail = () => {
   const { navigateTo, getPageUrl } = useNavigation();
 
   const [page, setPage] = useState(1);
-  const [countedViews, setCountedViews] = useState<{ videoId: string; viewCount: number } | null>(null);
 
   const [incrementViewCount] = useIncrementViewCountMutation();
 
@@ -68,16 +67,13 @@ const VideoDetail = () => {
   const handleWatchThreshold = useCallback(() => {
     incrementViewCount(videoId)
       .unwrap()
-      .then((res) => {
-        setCountedViews({ videoId, viewCount: res.view_count });
-        trackEvent(GA_EVENTS.VIDEO_VIEW_COUNTED, ANALYTICS_CATEGORY.VIDEO_PLAYER, { view_count: res.view_count });
-      })
+      // The mutation writes the new count into this video's cached detail, which re-renders the count below.
+      .then((res) => trackEvent(GA_EVENTS.VIDEO_VIEW_COUNTED, ANALYTICS_CATEGORY.VIDEO_PLAYER, { view_count: res.view_count }))
       // Errors are already surfaced by customBaseQuery; a failed view count must not become an unhandled rejection.
       .catch(() => trackEvent(GA_EVENTS.VIDEO_VIEW_COUNT_FAILED, ANALYTICS_CATEGORY.VIDEO_PLAYER));
   }, [videoId, incrementViewCount]);
 
-  const countedViewCount = countedViews?.videoId === videoId ? countedViews?.viewCount : undefined;
-  const displayedViewCount = countedViewCount ?? data?.view_count;
+  const displayedViewCount = data?.view_count;
   const dataEvent = data?.event;
   const presenters = (dataEvent?.presenters ?? [])
     .map((presenter) => ({ id: presenter.user_id, name: fullName(presenter) }))

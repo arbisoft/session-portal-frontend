@@ -42,6 +42,9 @@ const STALL_MESSAGE = "The video is taking too long to load.";
 const ERROR_MESSAGE = "This video could not be loaded.";
 // The settings trigger vidstack gives the root menu (submenu triggers are nested inside it and come later in the DOM).
 const OPEN_MENU_TRIGGER_SELECTOR = ".vds-menu-button[aria-expanded='true']";
+// currentTime updates arrive at least every 250 ms, so even at 2x speed a step is ~0.5 s. A bigger jump is a seek or a
+// source reset, not playback, and does not count toward the watch threshold.
+const MAX_WATCH_STEP_SECONDS = 1;
 
 const VideoPlayer: FC<VideoPlayerProps> = ({
   captionsFile,
@@ -127,27 +130,38 @@ const VideoPlayer: FC<VideoPlayerProps> = ({
     return () => wrapper.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  const accumulatedTimeRef = useRef(0);
+  // Watch time is video time actually played, not wall-clock time: it adds up currentTime advances only while vidstack
+  // reports `playing`, which it clears while paused, buffering or seeking. It keeps adding up across replays until counted.
+  const watchedSecondsRef = useRef(0);
+  const lastPlayedTimeRef = useRef<number | null>(null);
   const hasCountedRef = useRef(false);
 
   useEffect(() => {
-    if (!onWatchThreshold || isPaused || hasCountedRef.current) return;
+    if (!onWatchThreshold) return undefined;
 
-    const interval = setInterval(() => {
-      accumulatedTimeRef.current += 1;
-      if (accumulatedTimeRef.current >= watchThresholdSeconds) {
+    return player.current!.subscribe(({ currentTime, playing, seeking }) => {
+      if (hasCountedRef.current) return;
+      if (!playing || seeking) {
+        lastPlayedTimeRef.current = null;
+        return;
+      }
+
+      const lastPlayedTime = lastPlayedTimeRef.current;
+      lastPlayedTimeRef.current = currentTime;
+      const step = lastPlayedTime === null ? 0 : currentTime - lastPlayedTime;
+      if (step <= 0 || step > MAX_WATCH_STEP_SECONDS) return;
+
+      watchedSecondsRef.current += step;
+      if (watchedSecondsRef.current >= watchThresholdSeconds) {
         hasCountedRef.current = true;
         trackEvent(GA_EVENTS.VIDEO_WATCH_THRESHOLD, ANALYTICS_CATEGORY.VIDEO_PLAYER, {
           title: videoLabel,
           threshold_seconds: watchThresholdSeconds,
         });
         onWatchThreshold();
-        clearInterval(interval);
       }
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, [isPaused, onWatchThreshold, videoLabel, watchThresholdSeconds]);
+    });
+  }, [onWatchThreshold, videoLabel, watchThresholdSeconds, attempt]);
 
   return (
     <div ref={wrapperRef} style={{ width, height }}>

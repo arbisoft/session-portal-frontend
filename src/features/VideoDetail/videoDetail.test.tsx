@@ -163,9 +163,10 @@ describe("VideoDetail", () => {
   });
 
   describe("view count analytics", () => {
-    it("should track when a view is counted and show the updated count", async () => {
+    // The new count reaches the page through the eventDetail cache (covered in the apiSlice tests), not local state.
+    it("should count the current video's view and track it", async () => {
       mockIncrementViewCount.mockReturnValue({ unwrap: () => Promise.resolve({ view_count: 4 }) });
-      const { findByText } = render(<VideoDetail />);
+      render(<VideoDetail />);
 
       await act(async () => {
         mockWatchThreshold?.();
@@ -177,7 +178,6 @@ describe("VideoDetail", () => {
         event_category: ANALYTICS_CATEGORY.VIDEO_PLAYER,
         view_count: 4,
       });
-      expect(await findByText("4 views")).toBeInTheDocument();
     });
 
     it("should track a failed view count without throwing", async () => {

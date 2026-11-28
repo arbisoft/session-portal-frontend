@@ -129,6 +129,7 @@ Used on the video detail page and receives fields such as:
 - `posterAlt`
 - `playsInline`
 - `crossOrigin`
+- `onWatchThreshold` / `watchThresholdSeconds` (default `30`): called once per mounted player after that many seconds of video have played. Only time while Vidstack reports `playing` counts, so paused, buffering and seeking time is excluded (see [Video Detail](./modules/video-detail.md#view-count))
 - `controlsDelay` (milliseconds of inactivity during playback before the controls auto-hide; default `3000`, controls stay visible while paused)
 - `keyTarget` (`"document"` by default, or `"player"`): where Vidstack keyboard shortcuts listen. With `"document"` the arrow keys (and `j`/`l`) seek (5s, 10s with Shift), the number keys `0`-`9` jump to 0-90% of the video, Space/`k` toggles play, `m`/`f`/`c`/`i` toggle mute/fullscreen/captions/picture-in-picture, and Up/Down change volume wherever focus is on the page. Vidstack ignores them while focus is in an input, textarea, select, contenteditable, menu item (`role=menuitem*`) or timer, and for Enter/Space on a `button` or `[role=button]`. The tradeoff is that Space and Up/Down no longer scroll the page (including when a plain link is focused). The shortcuts are bound to the first player on the page, which is fine because only the video detail page mounts one. With `"player"` they only work while focus is inside the player, which is why seeking silently stopped after clicking elsewhere on the page.
 
