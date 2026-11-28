@@ -110,7 +110,7 @@ describe("NotificationProvider", () => {
     );
   });
 
-  it("throws error when useNotification is used outside provider", () => {
+  it("should throw error when useNotification is used outside provider", () => {
     const originalError = console.error;
     console.error = jest.fn(); // Suppress expected error logs
 
@@ -124,7 +124,7 @@ describe("NotificationProvider", () => {
     console.error = originalError;
   });
 
-  it("closes notification on Snackbar close event", async () => {
+  it("should close notification on Snackbar close event", async () => {
     render(
       <NotificationProvider>
         <TestComponent />

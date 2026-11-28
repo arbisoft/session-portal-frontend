@@ -103,24 +103,24 @@ describe("LoginPage", () => {
     featureFlag = false;
   });
 
-  it("renders login page", () => {
+  it("should render login page", () => {
     customRender(<LoginPage />);
     expect(screen.getByText("Sessions Portal")).toBeInTheDocument();
   });
 
-  it("renders arbisoft logo", () => {
+  it("should render arbisoft logo", () => {
     customRender(<LoginPage />);
     expect(screen.getByAltText("arbisoft-logo")).toBeInTheDocument();
   });
 
-  it("renders google login button", () => {
+  it("should render google login button", () => {
     customRender(<LoginPage />);
     expect(screen.getByTestId("login-button")).toBeInTheDocument();
     expect(screen.getByText("Sign in with Google")).toBeInTheDocument();
     expect(screen.getByAltText("google-logo")).toBeInTheDocument();
   });
 
-  it("calls useGoogleLogin with handlers", () => {
+  it("should call useGoogleLogin with handlers", () => {
     customRender(<LoginPage />);
     expect(mockUseGoogleLogin).toHaveBeenCalledWith({
       onSuccess: expect.any(Function),
@@ -128,7 +128,7 @@ describe("LoginPage", () => {
     });
   });
 
-  it("calls googleLoginHandler when button clicked", () => {
+  it("should call googleLoginHandler when button clicked", () => {
     const loginHandler = jest.fn();
     mockUseGoogleLogin.mockReturnValue(loginHandler);
 
@@ -139,7 +139,7 @@ describe("LoginPage", () => {
     expect(loginHandler).toHaveBeenCalled();
   });
 
-  it("handles successful login and navigates to videos", async () => {
+  it("should handle successful login and navigate to videos", async () => {
     let successHandler: ((param: object) => Promise<void>) | undefined;
 
     mockUseGoogleLogin.mockImplementation(({ onSuccess }) => {
@@ -164,7 +164,7 @@ describe("LoginPage", () => {
     });
   });
 
-  it("redirects when redirect_to param exists", async () => {
+  it("should redirect when redirect_to param exists", async () => {
     mockGet.mockReturnValue("/redirect-path");
 
     let successHandler: ((param: object) => Promise<void>) | undefined;
@@ -189,7 +189,7 @@ describe("LoginPage", () => {
     });
   });
 
-  it("ignores invalid redirect_to path and navigates to videos", async () => {
+  it("should ignore invalid redirect_to path and navigate to videos", async () => {
     mockGet.mockReturnValue("//evil.com");
 
     let successHandler: ((param: object) => Promise<void>) | undefined;
@@ -215,7 +215,7 @@ describe("LoginPage", () => {
     });
   });
 
-  it("falls back to window location search for redirect_to and navigates correctly", async () => {
+  it("should fall back to window location search for redirect_to and navigate correctly", async () => {
     mockGet.mockReturnValue(null);
 
     mockGetLocationSearch.mockReturnValue("?redirect_to=%2Fvideos%2F777");
@@ -238,7 +238,7 @@ describe("LoginPage", () => {
     });
   });
 
-  it("shows error when credential has no access_token", async () => {
+  it("should show error when credential has no access_token", async () => {
     let successHandler: ((param: object) => Promise<void>) | undefined;
 
     mockUseGoogleLogin.mockImplementation(({ onSuccess }) => {
@@ -262,7 +262,7 @@ describe("LoginPage", () => {
     });
   });
 
-  it("handles failed login request and shows an error notification", async () => {
+  it("should handle failed login request and show an error notification", async () => {
     let successHandler: ((param: object) => Promise<void>) | undefined;
 
     mockUseGoogleLogin.mockImplementation(({ onSuccess }) => {
@@ -291,7 +291,7 @@ describe("LoginPage", () => {
     });
   });
 
-  it("tracks a login_click event when the Google button is clicked", () => {
+  it("should track a login_click event when the Google button is clicked", () => {
     customRender(<LoginPage />);
 
     fireEvent.click(screen.getByTestId("login-button"));
@@ -299,7 +299,7 @@ describe("LoginPage", () => {
     expect(mockTrackEvent).toHaveBeenCalledWith(GA_EVENTS.LOGIN_CLICK, ANALYTICS_CATEGORY.AUTH, { method: "google" });
   });
 
-  it("tracks a login success event after a successful login", async () => {
+  it("should track a login success event after a successful login", async () => {
     let successHandler: ((param: object) => Promise<void>) | undefined;
 
     mockUseGoogleLogin.mockImplementation(({ onSuccess }) => {
@@ -322,7 +322,7 @@ describe("LoginPage", () => {
     });
   });
 
-  it("handles google login error callback", () => {
+  it("should handle google login error callback", () => {
     let errorHandler: (() => void) | undefined;
 
     mockUseGoogleLogin.mockImplementation(({ onError }) => {
@@ -344,7 +344,7 @@ describe("LoginPage", () => {
     });
   });
 
-  it("does not render theme toggle when feature disabled", () => {
+  it("should not render theme toggle when feature disabled", () => {
     featureFlag = false;
 
     customRender(<LoginPage />);
@@ -352,7 +352,7 @@ describe("LoginPage", () => {
     expect(screen.queryByTestId("theme-toggle")).not.toBeInTheDocument();
   });
 
-  it("creates FormData with auth_token", async () => {
+  it("should create FormData with auth_token", async () => {
     let successHandler: ((param: object) => Promise<void>) | undefined;
     const appendSpy = jest.spyOn(FormData.prototype, "append");
 

@@ -166,7 +166,7 @@ describe("VideoPlayer", () => {
   });
 
   describe("Rendering", () => {
-    it("renders the video player with default props", () => {
+    it("should render the video player with default props", () => {
       render(<VideoPlayer {...defaultProps} />);
 
       expect(screen.getByTestId("media-player")).toBeInTheDocument();
@@ -175,7 +175,7 @@ describe("VideoPlayer", () => {
       expect(screen.getByTestId("default-video-layout")).toBeInTheDocument();
     });
 
-    it("renders with custom dimensions", () => {
+    it("should render with custom dimensions", () => {
       render(<VideoPlayer {...defaultProps} width="100%" height="500px" />);
 
       const container = screen.getByTestId("media-player").parentElement;
@@ -185,14 +185,14 @@ describe("VideoPlayer", () => {
       });
     });
 
-    it("renders with custom className", () => {
+    it("should render with custom className", () => {
       render(<VideoPlayer {...defaultProps} className="custom-player" />);
 
       const mediaPlayer = screen.getByTestId("media-player");
       expect(mediaPlayer).toHaveClass("player custom-player");
     });
 
-    it("renders poster with correct src and alt", () => {
+    it("should render poster with correct src and alt", () => {
       render(<VideoPlayer {...defaultProps} />);
 
       const poster = screen.getByTestId("poster");
@@ -200,7 +200,7 @@ describe("VideoPlayer", () => {
       expect(poster).toHaveAttribute("alt", "Test Poster");
     });
 
-    it("renders video with correct src and title", () => {
+    it("should render video with correct src and title", () => {
       render(<VideoPlayer {...defaultProps} />);
 
       const mediaPlayer = screen.getByTestId("media-player");
@@ -235,21 +235,21 @@ describe("VideoPlayer", () => {
   });
 
   describe("Play/Pause Functionality", () => {
-    it("shows play button when video is paused", () => {
+    it("should show play button when video is paused", () => {
       render(<VideoPlayer {...defaultProps} />);
 
       expect(screen.getByTestId("play-button")).toBeInTheDocument();
       expect(screen.getByTestId("play-circle-icon")).toBeInTheDocument();
     });
 
-    it("hides play button when video is playing", () => {
+    it("should hide play button when video is playing", () => {
       render(<VideoPlayer {...defaultProps} />);
       emitPlayerState({ paused: false });
 
       expect(screen.queryByTestId("play-button")).not.toBeInTheDocument();
     });
 
-    it("handles play button click", () => {
+    it("should handle play button click", () => {
       render(<VideoPlayer {...defaultProps} />);
 
       const playButton = screen.getByTestId("play-button");
@@ -260,13 +260,13 @@ describe("VideoPlayer", () => {
   });
 
   describe("Video State Management", () => {
-    it("subscribes to media state changes on mount", () => {
+    it("should subscribe to media state changes on mount", () => {
       render(<VideoPlayer {...defaultProps} />);
 
       expect(mockSubscribe).toHaveBeenCalledWith(expect.any(Function));
     });
 
-    it("calls onVideoEnded when video ends", async () => {
+    it("should call onVideoEnded when video ends", async () => {
       const onVideoEnded = jest.fn();
 
       render(<VideoPlayer {...defaultProps} onVideoEnded={onVideoEnded} />);
@@ -277,7 +277,7 @@ describe("VideoPlayer", () => {
       expect(onVideoEnded).toHaveBeenCalledTimes(1);
     });
 
-    it("does not call onVideoEnded when video has not ended", () => {
+    it("should not call onVideoEnded when video has not ended", () => {
       const onVideoEnded = jest.fn();
 
       render(<VideoPlayer {...defaultProps} onVideoEnded={onVideoEnded} />);
@@ -288,7 +288,7 @@ describe("VideoPlayer", () => {
       expect(onVideoEnded).not.toHaveBeenCalled();
     });
 
-    it("does not call onVideoEnded when callback is not provided", () => {
+    it("should not call onVideoEnded when callback is not provided", () => {
       render(<VideoPlayer {...defaultProps} />);
 
       const subscribeCallback = mockSubscribe.mock.calls[0][0];
@@ -298,14 +298,14 @@ describe("VideoPlayer", () => {
   });
 
   describe("Props Handling", () => {
-    it("applies crossOrigin prop correctly", () => {
+    it("should apply crossOrigin prop correctly", () => {
       render(<VideoPlayer {...defaultProps} crossOrigin={true} />);
 
       const mediaPlayer = screen.getByTestId("media-player");
       expect(mediaPlayer).toHaveAttribute("data-src", "https://example.com/video.mp4");
     });
 
-    it("uses default width when not provided", () => {
+    it("should use default width when not provided", () => {
       render(<VideoPlayer {...defaultProps} />);
 
       const container = screen.getByTestId("media-player").parentElement;
@@ -336,7 +336,7 @@ describe("VideoPlayer", () => {
       expect(getMediaPlayerProps().controlsDelay).toBe(5000);
     });
 
-    it("handles missing poster props gracefully", () => {
+    it("should handle missing poster props gracefully", () => {
       const propsWithoutPoster = {
         ...defaultProps,
         posterSrc: "",
@@ -352,7 +352,7 @@ describe("VideoPlayer", () => {
   });
 
   describe("Player state subscription", () => {
-    it("updates play button visibility as the player reports play and pause", () => {
+    it("should update play button visibility as the player reports play and pause", () => {
       render(<VideoPlayer {...defaultProps} />);
       expect(screen.getByTestId("play-button")).toBeInTheDocument();
 
@@ -365,7 +365,7 @@ describe("VideoPlayer", () => {
   });
 
   describe("Component Lifecycle", () => {
-    it("cleans up subscription on unmount", () => {
+    it("should clean up subscription on unmount", () => {
       const unsubscribe = jest.fn();
       mockSubscribe.mockReturnValue(unsubscribe);
 
@@ -376,7 +376,7 @@ describe("VideoPlayer", () => {
       expect(unsubscribe).toHaveBeenCalledTimes(1);
     });
 
-    it("updates subscription when onVideoEnded prop changes", () => {
+    it("should update subscription when onVideoEnded prop changes", () => {
       const onVideoEnded1 = jest.fn();
       const onVideoEnded2 = jest.fn();
 
@@ -391,7 +391,7 @@ describe("VideoPlayer", () => {
   });
 
   describe("Error Handling", () => {
-    it("handles missing video source gracefully", () => {
+    it("should handle missing video source gracefully", () => {
       const propsWithoutSrc = {
         ...defaultProps,
         videoSrc: "",
@@ -400,7 +400,7 @@ describe("VideoPlayer", () => {
       expect(() => render(<VideoPlayer {...propsWithoutSrc} />)).not.toThrow();
     });
 
-    it("handles component errors gracefully", () => {
+    it("should handle component errors gracefully", () => {
       const consoleSpy = jest.spyOn(console, "error").mockImplementation();
       const invalidProps = {
         ...defaultProps,
@@ -414,7 +414,7 @@ describe("VideoPlayer", () => {
   });
 
   describe("Accessibility", () => {
-    it("includes proper attributes for accessibility", () => {
+    it("should include proper attributes for accessibility", () => {
       render(<VideoPlayer {...defaultProps} />);
 
       const mediaPlayer = screen.getByTestId("media-player");
@@ -424,7 +424,7 @@ describe("VideoPlayer", () => {
       expect(poster).toHaveAttribute("alt", "Test Poster");
     });
 
-    it("provides accessible play button", () => {
+    it("should provide accessible play button", () => {
       render(<VideoPlayer {...defaultProps} />);
 
       const playButton = screen.getByTestId("play-button");
@@ -763,7 +763,7 @@ describe("VideoPlayer", () => {
   });
 
   describe("TypeScript Type Safety", () => {
-    it("accepts all valid VideoPlayerProps", () => {
+    it("should accept all valid VideoPlayerProps", () => {
       const validProps: VideoPlayerProps = {
         videoSrc: "test.mp4",
         title: "Test Video",
@@ -780,7 +780,7 @@ describe("VideoPlayer", () => {
       expect(() => render(<VideoPlayer {...validProps} />)).not.toThrow();
     });
 
-    it("works with minimal required props", () => {
+    it("should work with minimal required props", () => {
       const minimalProps: VideoPlayerProps = {
         videoSrc: "test.mp4",
         title: "Test Video",

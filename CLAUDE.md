@@ -90,7 +90,7 @@ Feature flags in `src/constants/featureFlags.ts` can be overridden via URL query
 ## Key ESLint Rules That Will Catch You
 
 - **Imports**: must be sorted in groups (builtin → external → internal `@/` → parent/sibling). `import/order` is enforced as an error.
-- **Test names**: `test()` calls must start with `"should"` — use `it("should …")` or `test("should …")`.
+- **Test names**: `it()` and `test()` names must start with `"should"` — use `it("should …")` or `test("should …")`. (`it.each`/`test.each` names are not linted; keep them `"should …"` by convention.)
 - **React Hook Form**: `watch()`, `formState` destructuring, and `control` property access are all `no-restricted-syntax` errors. Use `useWatch`, `useFormState`, and pass `control` as a prop.
 - **`React.use*`**: accessing hooks via `React.useX` is restricted; import the hook directly.
 - **Links**: `next/link` is a `no-restricted-imports` error everywhere except `src/components/AppLink/**`. Use `import Link from "@/components/AppLink"`; it always sets `prefetch={false}` and has no `prefetch` prop.

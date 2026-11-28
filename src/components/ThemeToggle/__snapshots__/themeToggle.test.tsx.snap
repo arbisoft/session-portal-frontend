@@ -1,6 +1,6 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
-exports[`ThemeToggle matches snapshot 1`] = `
+exports[`ThemeToggle should match snapshot 1`] = `
 <DocumentFragment>
   <button
     aria-label="Switch to dark mode"
