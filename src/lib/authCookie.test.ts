@@ -5,7 +5,7 @@ import { GET as data } from "@/app/bff/[...path]/route";
 import { GET as video } from "@/app/bff/video/[slug]/route";
 import { middleware } from "@/middleware";
 
-import { clearAccessCookies, writeAccessCookie } from "./authCookie";
+import { clearAccessCookies, readAccessCookie, writeAccessCookie } from "./authCookie";
 import { apiUpstreamOrigin } from "./upstream";
 
 const { env } = process;
@@ -117,7 +117,28 @@ it("should support the reader-first stage and preserve credentials on transport 
   }
 });
 
-it("should reject non-origin server settings", () => {
-  process.env.API_UPSTREAM_ORIGIN = "https://example.test/path";
+it.each(["", "typo", "2026-01-01", "2026-02-30T00:00:00Z"])("should reject an invalid stop time %j", (time) => {
+  process.env.AUTH_LEGACY_WRITES_STOPPED_AT = time;
+  expect(() => readAccessCookie(request(`__Host-access=${preferred}`).cookies)).toThrow("AUTH_LEGACY_WRITES_STOPPED_AT");
+  expect(() => writeAccessCookie(new NextResponse().cookies, preferred)).toThrow("AUTH_LEGACY_WRITES_STOPPED_AT");
+});
+
+it.each(["https://portal.test", "http://localhost:1234", "http://127.0.0.1:8000", "http://[::1]"])(
+  "should allow the upstream %s",
+  (origin) => {
+    process.env.API_UPSTREAM_ORIGIN = origin;
+    expect(apiUpstreamOrigin()).toBe(origin);
+  }
+);
+
+it.each([
+  "https://example.test/path",
+  "https://user@example.test",
+  "http://example.test",
+  "http://127.0.0.1.example.test",
+  "http://10.0.0.1",
+  "ftp://localhost",
+])("should reject the upstream %s", (origin) => {
+  process.env.API_UPSTREAM_ORIGIN = origin;
   expect(apiUpstreamOrigin).toThrow();
 });

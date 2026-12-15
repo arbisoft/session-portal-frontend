@@ -8,17 +8,27 @@ const WEEK = 7 * 24 * 60 * 60 * 1000;
 type CookieWriter = Pick<NextResponse["cookies"], "set">;
 
 const secure = () => process.env.NODE_ENV === "production" || process.env.AUTH_COOKIE_HTTPS === "1";
-const stoppedAt = () => Date.parse(process.env.AUTH_LEGACY_WRITES_STOPPED_AT ?? "");
-const writesLegacy = () =>
-  !secure() || ((process.env.AUTH_COOKIE_WRITE_LEGACY ?? "1") === "1" && !process.env.AUTH_LEGACY_WRITES_STOPPED_AT);
+function stoppedAt() {
+  const value = process.env.AUTH_LEGACY_WRITES_STOPPED_AT;
+  if (value === undefined) return undefined;
+  const time = Date.parse(value);
+  if (!Number.isFinite(time) || new Date(time).toISOString().replace(".000Z", "Z") !== value) {
+    throw new Error("AUTH_LEGACY_WRITES_STOPPED_AT must be a UTC timestamp (YYYY-MM-DDTHH:mm:ssZ)");
+  }
+  return time;
+}
+
+const writesLegacy = (stop: number | undefined) =>
+  !secure() || (stop === undefined && (process.env.AUTH_COOKIE_WRITE_LEGACY ?? "1") === "1");
 
 export function readAccessCookie(cookies: NextRequest["cookies"]) {
+  const stop = stoppedAt();
   if (secure()) {
     const preferred = cookies.get(HOST);
     if (preferred) return preferred.value;
 
-    const withinWindow = Date.now() < stoppedAt() + WEEK;
-    if (!writesLegacy() && !withinWindow) return undefined;
+    const withinWindow = stop !== undefined && Date.now() < stop + WEEK;
+    if (!writesLegacy(stop) && !withinWindow) return undefined;
   }
   return cookies.get(LEGACY)?.value;
 }
@@ -37,7 +47,7 @@ export function writeAccessCookie(cookies: CookieWriter, token: string) {
   const maxAge = Math.floor((exp ?? 0) - Date.now() / 1000);
   if (!Number.isSafeInteger(maxAge) || maxAge <= 0) throw new Error("Invalid access token expiry");
 
-  if (writesLegacy()) {
+  if (writesLegacy(stoppedAt())) {
     if (secure()) setCookie(cookies, HOST);
     setCookie(cookies, LEGACY, token, maxAge);
   } else {
