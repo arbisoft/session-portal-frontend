@@ -10,21 +10,23 @@ import Link from "next/link";
 
 import { DEFAULT_THUMBNAIL } from "@/constants/constants";
 import { BLUR_DATA_URI } from "@/constants/images";
-import { useLazyEventDetailQuery } from "@/redux/events/apiSlice";
 import { ANALYTICS_CATEGORY, GA_EVENTS, trackEvent } from "@/utils/analytics";
-import { isGrant, mediaUrl, validSlug } from "@/utils/media";
+import { isGrant } from "@/utils/media";
 
 import { ImageWrapper, VideoCardContainer } from "./styled";
 import { VideoCardProps } from "./types";
 
-function GrantThumbnail({ src, slug, ...props }: React.ComponentProps<typeof Image> & { slug: string }) {
-  const [getEventDetail] = useLazyEventDetailQuery();
+function GrantThumbnail({
+  src,
+  refreshThumbnail,
+  ...props
+}: React.ComponentProps<typeof Image> & Pick<VideoCardProps, "refreshThumbnail">) {
   const [replacement, setReplacement] = useState<string>();
   const retry = async () => {
-    if (replacement || !validSlug(slug)) return;
+    if (replacement) return;
     setReplacement(DEFAULT_THUMBNAIL);
-    const { data } = await getEventDetail(slug);
-    setReplacement(mediaUrl(data?.thumbnail) ?? DEFAULT_THUMBNAIL);
+    const fresh = await refreshThumbnail?.();
+    if (fresh) setReplacement(fresh);
   };
   return <Image {...props} src={replacement ?? src} unoptimized onError={retry} />;
 }
@@ -33,6 +35,7 @@ const VideoCard: FC<VideoCardProps> = ({
   className,
   data,
   onClick,
+  refreshThumbnail,
   width = "315px",
   height = "310px",
   variant = "normal-card",
@@ -74,7 +77,6 @@ const VideoCard: FC<VideoCardProps> = ({
     sizes: responsiveImageSizes[variant],
     style: { borderRadius: "8px" },
   } as const;
-  const slug = (typeof href === "string" ? href : href.pathname)?.split("/").pop() ?? "";
 
   return (
     <VideoCardContainer
@@ -103,7 +105,7 @@ const VideoCard: FC<VideoCardProps> = ({
       >
         <ImageWrapper className="image-wrapper">
           {isGrant(src) ? (
-            <GrantThumbnail key={src} {...imageProps} slug={slug} />
+            <GrantThumbnail key={src} {...imageProps} refreshThumbnail={refreshThumbnail} />
           ) : (
             <Image {...imageProps} unoptimized={src.startsWith("/media/")} />
           )}

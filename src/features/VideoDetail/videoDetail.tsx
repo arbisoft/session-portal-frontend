@@ -14,9 +14,9 @@ import { Virtuoso } from "react-virtuoso";
 
 import MainLayoutContainer from "@/components/containers/MainLayoutContainer";
 import ReadMore from "@/components/ReadMore";
-import VideoCard from "@/components/VideoCard";
 import VideoPlayer from "@/components/VideoPlayer";
 import { DEFAULT_THUMBNAIL, WATCH_PROGRESS_ENABLED } from "@/constants/constants";
+import EventVideoCard from "@/features/EventVideoCard";
 import useNavigation from "@/hooks/useNavigation";
 import {
   useEventDetailQuery,
@@ -113,10 +113,10 @@ const VideoDetail = () => {
             data={allRecommendations}
             useWindowScroll
             itemContent={(_, video) => (
-              <VideoCard
+              <EventVideoCard
                 data={transformVideoToCardData(video)}
                 height="100px"
-                href={`/videos/${video.slug}`}
+                slug={video.slug}
                 key={`recommendation-${video.id}`}
                 variant="related-card"
               />

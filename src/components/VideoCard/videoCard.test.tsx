@@ -55,14 +55,14 @@ describe("VideoCard", () => {
   it("should bypass optimization and renew a rejected grant once", async () => {
     const thumbnail = "/api/v1/thumb.webp?st=old";
     const fresh = "/api/v1/thumb.webp?st=fresh";
-    fetchMock.mockResponseOnce(JSON.stringify({ thumbnail: fresh }));
-    render(<VideoCard {...mockProps} data={{ ...mockProps.data, thumbnail }} />);
+    const refreshThumbnail = jest.fn().mockResolvedValue(fresh);
+    render(<VideoCard {...mockProps} refreshThumbnail={refreshThumbnail} data={{ ...mockProps.data, thumbnail }} />);
     const image = screen.getByTestId("video-card-image");
     expect(image).toHaveProperty("src", window.location.origin + thumbnail);
     fireEvent.error(image);
     await waitFor(() => expect(image).toHaveProperty("src", window.location.origin + fresh));
     fireEvent.error(image);
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(refreshThumbnail).toHaveBeenCalledTimes(1);
   });
 
   it("should displays default image when thumbnail is not provided", () => {

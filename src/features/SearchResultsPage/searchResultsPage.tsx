@@ -15,7 +15,7 @@ import { Virtuoso } from "react-virtuoso";
 
 import MainLayoutContainer from "@/components/containers/MainLayoutContainer";
 import EmptyState from "@/components/EmptyState";
-import VideoCard from "@/components/VideoCard";
+import EventVideoCard from "@/features/EventVideoCard";
 import { EventsParams } from "@/models/Events";
 import { useLazyGetEventsQuery } from "@/redux/events/apiSlice";
 import { ANALYTICS_CATEGORY, GA_EVENTS, trackEvent } from "@/utils/analytics";
@@ -93,7 +93,7 @@ const SearchResultsPage = () => {
       }}
       itemContent={(_, event) => (
         <Box pb={4} height={isLargeScreen ? 260 : undefined}>
-          <VideoCard data={transformVideoToCardData(event)} width="100%" variant="search-card" href={`/videos/${event.slug}`} />
+          <EventVideoCard data={transformVideoToCardData(event)} width="100%" variant="search-card" slug={event.slug} />
         </Box>
       )}
       components={{
