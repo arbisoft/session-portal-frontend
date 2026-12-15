@@ -65,6 +65,7 @@ export function useWatchProgress(player: RefObject<MediaPlayerInstance | null>, 
       document.removeEventListener("visibilitychange", background);
       window.removeEventListener("pagehide", checkpoint);
       checkpoint();
+      progress.dispose();
     };
   }, [player, playback, save]);
 }

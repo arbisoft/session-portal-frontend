@@ -1,11 +1,16 @@
 import type { ProgressMutation } from "@/models/Events/progress";
 
 import conflict from "../../docs/contracts/progress-conflict.json";
+import restart from "../../docs/contracts/progress-restart.json";
 
 import { clearWatchProgress, watchProgress } from "./watchProgress";
 
 const playback = { event_id: 11, video_id: 22, media_version: 3, duration_s: 1000, revision: 8, resume_position_s: 42 };
 const accept = async (_: number, body: ProgressMutation) => ({ ...body, revision: body.base_revision + 1 });
+
+afterEach(() => {
+  jest.useRealTimers();
+});
 
 beforeEach(() => {
   localStorage.clear();
@@ -54,13 +59,36 @@ it("should resume from playback and serialize web updates with only the newest q
 });
 
 it("should replay the original mutation after a lost reply and reload", async () => {
+  jest.useFakeTimers();
   const save = jest.fn(accept).mockRejectedValueOnce({ status: "FETCH_ERROR" });
-  watchProgress(playback, save, jest.fn()).checkpoint(82);
+  const progress = watchProgress(playback, save, jest.fn());
+  progress.checkpoint(82);
   await Promise.resolve();
+  progress.dispose();
   const resumed = watchProgress(playback, save, jest.fn());
   expect(resumed.resume).toBe(82);
   await resumed.flush();
   expect(save.mock.calls[1]).toEqual(save.mock.calls[0]);
+  await jest.advanceTimersByTimeAsync(30000);
+  expect(save).toHaveBeenCalledTimes(2);
+});
+
+it("should record the final acknowledgement without starting retries after unmount", async () => {
+  jest.useFakeTimers();
+  const save = jest.fn(accept);
+  const progress = watchProgress(playback, save, jest.fn());
+  progress.checkpoint(70);
+  progress.dispose();
+  await Promise.resolve();
+  expect(localStorage.getItem("sessions:resume:11:22:3")).not.toContain("pending");
+
+  save.mockRejectedValueOnce({ status: 503 });
+  const next = watchProgress(playback, save, jest.fn());
+  next.checkpoint(80);
+  next.dispose();
+  await jest.advanceTimersByTimeAsync(30000);
+  expect(save).toHaveBeenCalledTimes(2);
+  expect(watchProgress(playback, save, jest.fn()).resume).toBe(80);
 });
 
 it("should discard local successors on a revision conflict and adopt canonical state", async () => {
@@ -71,22 +99,89 @@ it("should discard local successors on a revision conflict and adopt canonical s
   progress.checkpoint(80);
   await Promise.resolve();
   expect(seek).toHaveBeenCalledWith(100);
+  expect(watchProgress(playback, undefined, jest.fn()).resume).toBe(100);
   expect(save).toHaveBeenCalledTimes(1);
   progress.checkpoint(115);
   expect(save.mock.calls[1][1]).toMatchObject({ base_revision: 12, position_s: 115 });
 });
 
-it("should mark completion and require a restart from the beginning followed by thirty seconds", async () => {
+it("should replay the BE-3 restart fixture with one session and a fresh UUID for each write", async () => {
   const save = jest.fn(accept);
-  const progress = watchProgress(playback, save, jest.fn());
-  progress.checkpoint(950);
-  await Promise.resolve();
-  expect(save.mock.calls[0][1].completed).toBe(true);
-  progress.checkpoint(10);
-  expect(save).toHaveBeenCalledTimes(1);
-  progress.checkpoint(35);
-  expect(save.mock.calls[1][1]).toMatchObject({ completed: false, restart: true });
+  const progress = watchProgress({ ...playback, revision: 0, resume_position_s: 0 }, save, jest.fn());
+  const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+  const ids = new Set<string>();
+  let writes = 0;
+  for (const { position_s, write } of restart) {
+    progress.checkpoint(position_s);
+    await Promise.resolve();
+    if (write) {
+      const session = save.mock.calls[0][1].play_session_id;
+      expect(session).toMatch(uuid);
+      ids.add(session);
+      expect(save).toHaveBeenNthCalledWith(++writes, playback.event_id, {
+        ...write,
+        asset_id: playback.video_id,
+        media_version: playback.media_version,
+        duration_s: playback.duration_s,
+        position_s,
+        play_session_id: session,
+        mutation_id: expect.stringMatching(uuid),
+        origin_platform: "web",
+      });
+      ids.add(save.mock.calls[writes - 1][1].mutation_id);
+    }
+    expect(save).toHaveBeenCalledTimes(writes);
+  }
+  expect(ids.size).toBe(writes + 1);
 });
+
+it.each([
+  { status: 401, data: { code: "token_not_valid" } },
+  { status: 429 },
+  { status: "FETCH_ERROR" },
+  { status: "TIMEOUT_ERROR" },
+  { status: 503 },
+  { status: "PARSING_ERROR", originalStatus: 502 },
+])("should retry the same mutation after $status before sending the newest position", async (error) => {
+  jest.useFakeTimers();
+  const save = jest.fn(accept).mockRejectedValueOnce(error);
+  const progress = watchProgress(playback, save, jest.fn());
+  progress.checkpoint(70);
+  await Promise.resolve();
+  progress.checkpoint(80);
+  expect(watchProgress(playback, undefined, jest.fn()).resume).toBe(80);
+  expect(save).toHaveBeenCalledTimes(1);
+  await jest.advanceTimersByTimeAsync(1000);
+  expect(save.mock.calls[1]).toEqual(save.mock.calls[0]);
+  expect(save.mock.calls[2][1]).toMatchObject({ base_revision: 9, sequence: 2, position_s: 80 });
+  expect(save).toHaveBeenCalledTimes(3);
+  expect(localStorage.getItem("sessions:resume:11:22:3")).not.toContain("pending");
+});
+
+it("should stop retrying after logout", async () => {
+  jest.useFakeTimers();
+  const save = jest.fn(accept).mockRejectedValueOnce({ status: 429 });
+  watchProgress(playback, save, jest.fn()).checkpoint(70);
+  await Promise.resolve();
+  clearWatchProgress();
+  await jest.advanceTimersByTimeAsync(30000);
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(watchProgress(playback, undefined, jest.fn()).resume).toBe(0);
+});
+
+it.each([{ event_id: 12 }, { asset_id: 23 }, { media_version: 4 }])(
+  "should keep local resume if the canonical record belongs to another playback %j",
+  async (other) => {
+    const seek = jest.fn();
+    const data = { ...conflict.data, canonical: { ...conflict.data.canonical, ...other } };
+    const save = jest.fn(accept).mockRejectedValueOnce({ status: 409, data });
+    const progress = watchProgress(playback, save, seek);
+    progress.checkpoint(70);
+    await Promise.resolve();
+    expect(seek).not.toHaveBeenCalled();
+    expect(watchProgress(playback, save, jest.fn()).resume).toBe(70);
+  }
+);
 
 it.each([
   [400, "invalid"],
@@ -101,6 +196,7 @@ it.each([
   progress.checkpoint(80);
   await Promise.resolve();
   expect(watchProgress(playback, save, jest.fn()).resume).toBe(80);
+  expect(watchProgress({ ...playback, media_version: 4 }, undefined, jest.fn()).resume).toBe(0);
   progress.checkpoint(95);
   await progress.flush();
   expect(save).toHaveBeenCalledTimes(1);

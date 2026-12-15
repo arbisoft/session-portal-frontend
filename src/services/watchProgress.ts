@@ -13,6 +13,28 @@ interface SavedProgress {
   localOnly?: boolean;
 }
 
+type CanonicalProgress = Omit<ProgressRecord, "mutation_id"> & { event_id: number; duration_s: number };
+
+interface ProgressError {
+  status?: number | string;
+  originalStatus?: number;
+  data?: {
+    code?: string;
+    canonical?: CanonicalProgress;
+  };
+}
+
+function canRetry({ status, originalStatus, data }: ProgressError) {
+  const httpStatus = status === "PARSING_ERROR" ? originalStatus : status;
+  return (
+    status === "FETCH_ERROR" ||
+    status === "TIMEOUT_ERROR" ||
+    (httpStatus === 401 && data?.code === "token_not_valid") ||
+    httpStatus === 429 ||
+    (typeof httpStatus === "number" && httpStatus >= 500 && httpStatus < 600)
+  );
+}
+
 export type SaveProgress = (eventId: number, body: ProgressMutation) => Promise<ProgressRecord>;
 
 export function clearWatchProgress() {
@@ -66,6 +88,9 @@ export function watchProgress(playback: Playback, save: SaveProgress | undefined
   let sending = false;
   let restarting = latest.completed;
   let localOnly = !save;
+  let disposed = false;
+  let retryTimer: ReturnType<typeof setTimeout> | undefined;
+  let retryDelay = 1000;
   const active = () => session === read(SESSION);
 
   function persist() {
@@ -91,17 +116,31 @@ export function watchProgress(playback: Playback, save: SaveProgress | undefined
     };
   }
 
-  function matches(record: ProgressRecord) {
-    return record?.asset_id === assetId && record.media_version === version && Number.isInteger(record.revision);
+  function matches(record: Omit<ProgressRecord, "mutation_id">) {
+    return (
+      record?.asset_id === assetId &&
+      record.media_version === version &&
+      Number.isInteger(record.revision) &&
+      record.revision >= 0
+    );
+  }
+
+  function matchingConflict({ status, data }: ProgressError) {
+    if (status !== 409 || data?.code !== "revision_conflict") return;
+    const record = data.canonical;
+    if (!record || !matches(record) || record.event_id !== eventId || record.duration_s !== duration) return;
+    if (!Number.isInteger(record.position_s) || record.position_s < 0 || record.position_s > duration) return;
+    if (typeof record.completed === "boolean") return record;
   }
 
   async function flush() {
-    if (localOnly || !save || !pending || sending || !active()) return;
+    if (localOnly || !save || !pending || sending || retryTimer !== undefined || !active()) return;
     sending = true;
     const operation = pending;
     try {
       const record = await save(eventId, operation);
       if (!active() || !matches(record) || record.mutation_id !== operation.mutation_id) return;
+      retryDelay = 1000;
       ({ revision } = record);
       if (operation.restart) latest = { ...latest, restart: false };
       pending =
@@ -110,22 +149,29 @@ export function watchProgress(playback: Playback, save: SaveProgress | undefined
           : undefined;
       persist();
     } catch (error) {
-      const { status, data } = error as { status?: number; data?: { code?: string; canonical?: ProgressRecord } };
-      const canonical = data?.canonical;
       if (!active()) return;
-      if (status === 409 && data?.code === "revision_conflict" && canonical && matches(canonical)) {
+      const failure = (error ?? {}) as ProgressError;
+      const canonical = matchingConflict(failure);
+      if (canonical) {
+        retryDelay = 1000;
         ({ revision } = canonical);
         latest = { position_s: canonical.position_s, completed: canonical.completed, restart: false };
         restarting = canonical.completed;
         pending = undefined;
         persist();
         onConflict(canonical.completed ? 0 : canonical.position_s);
-      } else if (status && status >= 400 && status < 500 && status !== 429) {
+      } else if (canRetry(failure) || error instanceof TypeError) {
+        if (disposed) return;
+        retryTimer = setTimeout(() => {
+          retryTimer = undefined;
+          void flush();
+        }, retryDelay);
+        retryDelay = Math.min(retryDelay * 2, 30000);
+      } else {
         pending = undefined;
         localOnly = true;
         persist();
       }
-      // A lost reply leaves the immutable operation in place for the next checkpoint.
       return;
     } finally {
       sending = false;
@@ -136,8 +182,12 @@ export function watchProgress(playback: Playback, save: SaveProgress | undefined
   return {
     resume: latest.completed ? 0 : latest.position_s,
     flush,
+    dispose() {
+      disposed = true;
+      clearTimeout(retryTimer);
+    },
     checkpoint(seconds: number, ended = false) {
-      if (!active() || !Number.isFinite(seconds) || duration <= 0) return;
+      if (disposed || !active() || !Number.isFinite(seconds) || duration <= 0) return;
       const position_s = Math.max(0, Math.min(duration, Math.floor(seconds)));
       if (latest.completed && position_s < 30) restarting = true;
       if (latest.completed && (!restarting || position_s < 30) && !ended) return;

@@ -59,7 +59,7 @@ Use server-only `API_UPSTREAM_ORIGIN` for upstream calls. Browser media URLs mus
 
 1. **`src/middleware.ts`** — Edge Runtime, runs on every request. Reads the HttpOnly cookie via `readAccessCookie`, validates JWT expiry locally (no network call), and redirects unauthenticated requests to `/login?redirect_to=<path>`.
 2. **`src/app/login/actions.ts`** — Next.js server action `loginAndSetCookie`. POSTs Google `access_token` to `POST /api/v1/users/login`, sets the HttpOnly cookie, returns data. The client then dispatches `loginActions.login(data)` to update Redux.
-3. **`src/redux/customBaseQuery.ts`** — sends all API calls to the BFF proxy `src/app/bff/[...path]/route.ts`, which reads the HttpOnly cookie and attaches the `Bearer` token server-side. The token never reaches client JS, Redux or `localStorage`. Any `401` response dispatches `logout()` (from `src/redux/login/actions.ts`), resetting Redux login state.
+3. **`src/redux/customBaseQuery.ts`** — sends all API calls to the BFF proxy `src/app/bff/[...path]/route.ts`, which reads the HttpOnly cookie and attaches the `Bearer` token server-side. The token never reaches client JS, Redux or `localStorage`. Except for retryable `401 token_not_valid` on progress writes, a `401` response dispatches `logout()` (from `src/redux/login/actions.ts`), resetting Redux login state.
 
 The middleware fails closed: every route needs auth unless listed in `publicRoutes`.
 

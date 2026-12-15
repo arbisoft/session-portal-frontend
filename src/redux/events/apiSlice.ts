@@ -62,7 +62,7 @@ export const eventsApi = baseApi.injectEndpoints({
     }),
     saveProgress: builder.mutation<ProgressRecord, { eventId: number; body: ProgressMutation }>({
       query: ({ eventId, body }) => ({ url: `/me/progress/${eventId}/`, method: "PUT", body, keepalive: true }),
-      extraOptions: { showErrorToast: false },
+      extraOptions: { showErrorToast: false, retryExpiredToken: true },
     }),
     eventTags: builder.query<Tag[], void>({
       query: () => ({

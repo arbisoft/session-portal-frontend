@@ -9,6 +9,7 @@ import { parseError } from "./parseError";
 
 interface ExtraOptions {
   showErrorToast?: boolean;
+  retryExpiredToken?: boolean;
 }
 
 // Requests go through the BFF proxy, which attaches the access token from the HttpOnly cookie.
@@ -30,7 +31,8 @@ const customBaseQuery: BaseQueryFn<FetchArgs, unknown, FetchBaseQueryError, Extr
   const result = await baseQuery(request, api, options);
 
   if (result.error) {
-    if (result.error.status === 401) {
+    const code = (result.error.data as { code?: string } | undefined)?.code;
+    if (result.error.status === 401 && !(options.retryExpiredToken && code === "token_not_valid")) {
       api.dispatch(logout());
     }
 
