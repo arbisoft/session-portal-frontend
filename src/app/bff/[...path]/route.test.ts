@@ -90,3 +90,13 @@ describe("api proxy route", () => {
     expect(response.status).toBe(502);
   });
 });
+
+it("should refuse progress collection by default", async () => {
+  mockFetch.mockReset();
+  const response = await POST(
+    buildRequest("/bff/me/progress/batch", { method: "POST", cookie: "tok" }),
+    ctx(["me", "progress", "batch"])
+  );
+  expect(response.status).toBe(403);
+  expect(mockFetch).not.toHaveBeenCalled();
+});

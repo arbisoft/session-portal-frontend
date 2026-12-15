@@ -1,6 +1,6 @@
 "use client";
 
-import { configureStore, combineReducers } from "@reduxjs/toolkit";
+import { configureStore, combineReducers, createListenerMiddleware, isAnyOf } from "@reduxjs/toolkit";
 import type { Reducer } from "redux";
 import { createMigrate, persistStore, REHYDRATE, FLUSH, PAUSE, PERSIST, PURGE, REGISTER, persistReducer } from "redux-persist";
 import createWebStorage from "redux-persist/lib/storage/createWebStorage";
@@ -8,7 +8,8 @@ import createFilter from "redux-persist-transform-filter";
 
 import { NODE_ENV } from "@/constants/constants";
 import { baseApi, REDUCER_PATH } from "@/redux/baseApi";
-import loginReducer, { LoginState } from "@/redux/login/slice";
+import loginReducer, { LoginState, loginActions } from "@/redux/login/slice";
+import { clearWatchProgress } from "@/services/watchProgress";
 
 export const createNoopStorage = () => {
   return {
@@ -59,6 +60,15 @@ const rootReducer = combineReducers({
   [baseApi?.reducerPath]: baseApi?.reducer,
 });
 const persistedReducer = persistReducer<ReturnType<typeof rootReducer>>(persistConfig, rootReducer);
+const sessionListener = createListenerMiddleware();
+sessionListener.startListening({
+  matcher: isAnyOf(loginActions.login, loginActions.logout),
+  effect: (_, { dispatch }) => {
+    clearWatchProgress();
+    dispatch(baseApi.util.resetApiState());
+  },
+});
+
 const store = configureStore({
   devTools: NODE_ENV !== "production",
   middleware: (getDefaultMiddleware) =>
@@ -66,7 +76,9 @@ const store = configureStore({
       serializableCheck: {
         ignoredActions: [FLUSH, REHYDRATE, PAUSE, PERSIST, PURGE, REGISTER],
       },
-    }).concat([baseApi.middleware]),
+    })
+      .prepend(sessionListener.middleware)
+      .concat([baseApi.middleware]),
   reducer: persistedReducer,
 });
 

@@ -16,9 +16,10 @@ import MainLayoutContainer from "@/components/containers/MainLayoutContainer";
 import ReadMore from "@/components/ReadMore";
 import VideoCard from "@/components/VideoCard";
 import VideoPlayer from "@/components/VideoPlayer";
-import { DEFAULT_THUMBNAIL } from "@/constants/constants";
+import { DEFAULT_THUMBNAIL, WATCH_PROGRESS_ENABLED } from "@/constants/constants";
 import useNavigation from "@/hooks/useNavigation";
-import { useEventDetailQuery, useRecommendationQuery } from "@/redux/events/apiSlice";
+import { useEventDetailQuery, useRecommendationQuery, usePlaybackQuery, useSaveProgressMutation } from "@/redux/events/apiSlice";
+import type { SaveProgress } from "@/services/watchProgress";
 import { ANALYTICS_CATEGORY, GA_EVENTS, trackEvent } from "@/utils/analytics";
 import { getVideoStreamUrl, mediaUrl, validSlug } from "@/utils/media";
 import { fullName, transformVideoToCardData } from "@/utils/utils";
@@ -46,6 +47,13 @@ const VideoDetail = () => {
   const { currentData: recommendationsData, isFetching: isRecommendationsFetching } = useRecommendationQuery(
     canonical ? { id: slug, page } : skipToken
   );
+
+  const { currentData: playback, isFetching: loadingPlayback } = usePlaybackQuery(
+    canonical && data?.video_file ? slug : skipToken,
+    { refetchOnMountOrArgChange: true }
+  );
+  const [putProgress] = useSaveProgressMutation();
+  const saveProgress = useCallback<SaveProgress>((eventId, body) => putProgress({ eventId, body }).unwrap(), [putProgress]);
 
   const refreshed = useRef<string | null>(null);
   const refreshGrants = useCallback(() => {
@@ -121,7 +129,7 @@ const VideoDetail = () => {
         fallback
       ) : (
         <>
-          {data?.video_file && (
+          {data?.video_file && !loadingPlayback && (
             <VideoPlayer
               key={slug}
               {...{
@@ -130,6 +138,8 @@ const VideoDetail = () => {
                 width: "100%",
                 title: "",
                 videoSrc: getVideoStreamUrl(slug),
+                playback: playback?.event_id === data.event?.id ? playback : undefined,
+                saveProgress: WATCH_PROGRESS_ENABLED ? saveProgress : undefined,
                 videoType: data.video_type,
                 captionsFile: mediaUrl(data.captions_file),
                 onGrantError: refreshGrants,

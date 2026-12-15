@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 
-import { API_PROXY_GUARD_HEADER, API_PROXY_GUARD_VALUE } from "@/constants/constants";
+import { API_PROXY_GUARD_HEADER, API_PROXY_GUARD_VALUE, WATCH_PROGRESS_ENABLED } from "@/constants/constants";
 import { readAccessCookie } from "@/lib/authCookie";
 import { bffResponse, jsonResponse, unauthorized } from "@/lib/bff";
 import { apiUpstreamOrigin } from "@/lib/upstream";
@@ -22,6 +22,10 @@ async function proxy(request: NextRequest, { params }: RouteContext): Promise<Re
 
   if (request.headers.get(API_PROXY_GUARD_HEADER) !== API_PROXY_GUARD_VALUE) {
     return jsonResponse({ message: "Forbidden" }, 403);
+  }
+
+  if (!WATCH_PROGRESS_ENABLED && path[0] === "me" && path[1] === "progress") {
+    return jsonResponse({ message: "Progress sync disabled" }, 403);
   }
 
   const token = readAccessCookie(request.cookies);

@@ -20,3 +20,4 @@ export const API_PROXY_PREFIX = "/bff";
 export const ALLOWED_IMAGE_HOSTS = (process.env.NEXT_PUBLIC_IMAGE_HOSTS ?? "").split(",").filter(Boolean);
 export const API_PROXY_GUARD_HEADER = "x-requested-with";
 export const API_PROXY_GUARD_VALUE = "session-portal";
+export const WATCH_PROGRESS_ENABLED = process.env.NEXT_PUBLIC_WATCH_PROGRESS_ENABLED === "1";

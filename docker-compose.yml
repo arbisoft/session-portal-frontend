@@ -4,6 +4,7 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
+        NEXT_PUBLIC_WATCH_PROGRESS_ENABLED:
         NEXT_PUBLIC_API_ORIGIN:
         NEXT_PUBLIC_CLIENT_ID:
         NEXT_PUBLIC_GTM_ID:

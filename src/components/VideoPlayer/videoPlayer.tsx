@@ -23,6 +23,7 @@ import { ANALYTICS_CATEGORY, GA_EVENTS, trackEvent } from "@/utils/analytics";
 import { isGrant } from "@/utils/media";
 
 import { VideoPlayerProps } from "./types";
+import { useWatchProgress } from "./useWatchProgress";
 import "./styles.css";
 
 const formats: Record<string, VideoMimeType> = {
@@ -50,6 +51,8 @@ function GrantCaptions({ src, onError }: { src: string; onError?: VoidFunction }
 }
 
 const VideoPlayer: FC<VideoPlayerProps> = ({
+  playback,
+  saveProgress,
   captionsFile,
   onGrantError,
   videoType,
@@ -65,6 +68,7 @@ const VideoPlayer: FC<VideoPlayerProps> = ({
   width = "70%",
 }) => {
   const player = useRef<MediaPlayerInstance>(null);
+  useWatchProgress(player, playback, saveProgress);
   const videoLabel = title || posterAlt;
 
   useEffect(() => {

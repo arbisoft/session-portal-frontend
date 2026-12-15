@@ -11,6 +11,8 @@ jest.mock("next/navigation", () => ({
 }));
 jest.mock("@/redux/events/apiSlice", () => ({
   useEventDetailQuery: () => mockDetail(),
+  usePlaybackQuery: () => ({}),
+  useSaveProgressMutation: () => [jest.fn()],
   useRecommendationQuery: () => ({}),
 }));
 jest.mock(

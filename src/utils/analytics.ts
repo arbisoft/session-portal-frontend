@@ -36,6 +36,7 @@ export const GA_EVENTS = {
   SEARCH_RESULTS_VIEW: "search_results_view",
   SEARCH_LOAD_MORE: "search_load_more",
   VIDEO_CARD_CLICK: "video_card_click",
+  RESUME_USED: "resume_used",
   VIDEO_PLAY: "video_play",
   VIDEO_PAUSE: "video_pause",
   VIDEO_SEEK: "video_seek",
