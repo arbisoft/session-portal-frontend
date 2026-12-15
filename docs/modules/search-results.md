@@ -46,14 +46,14 @@ Unlike the listing page (which uses `transformVideoToCardData`), search results 
   description: event.description,
   event_time: formatDateTime(event.event_time),
   organizer: event.presenters.map(fullName).join(", "),
-  thumbnail: event.thumbnail ? BASE_URL.concat(event.thumbnail) : DEFAULT_THUMBNAIL,
+  thumbnail: mediaUrl(event.thumbnail) ?? DEFAULT_THUMBNAIL,
   title: event.title,
   video_duration: convertSecondsToFormattedTime(event.video_duration),
-  video_file: event.video_file ? BASE_URL.concat(event.video_file) : undefined,
+  video_file: mediaUrl(event.video_file),
 }
 ```
 
-Both `thumbnail` and `video_file` are resolved to full URLs by prepending `BASE_URL`, with `DEFAULT_THUMBNAIL` as fallback.
+The media helper preserves root-relative paths and allows absolute URLs only from `NEXT_PUBLIC_API_ORIGIN`.
 
 ### Render States
 

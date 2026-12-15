@@ -1,5 +1,5 @@
 /* c8 ignore next */
-export const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? "";
+export const PUBLIC_API_ORIGIN = process.env.NEXT_PUBLIC_API_ORIGIN ?? "";
 export const CLIENT_ID = process.env.NEXT_PUBLIC_CLIENT_ID ?? "";
 export const HOTJAR_ID = process.env.NEXT_PUBLIC_HOTJAR_ID ?? "6412285";
 export const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID ?? "";
@@ -16,8 +16,8 @@ export const DEFAULT_LANGUAGE = "en";
 export const DEFAULT_LANGUAGE_DIR = "ltr";
 export const ALLOWED_TYPES = ["video/mp4", "video/quicktime", "video/x-msvideo", "video/webm"];
 export const REDIRECT_TO_KEY = "redirect_to";
-export const ACCESS_COOKIE_NAME = "access";
 export const API_PROXY_PREFIX = "/bff";
 export const ALLOWED_IMAGE_HOSTS = (process.env.NEXT_PUBLIC_IMAGE_HOSTS ?? "").split(",").filter(Boolean);
 export const API_PROXY_GUARD_HEADER = "x-requested-with";
 export const API_PROXY_GUARD_VALUE = "session-portal";
+export const WATCH_PROGRESS_ENABLED = process.env.NEXT_PUBLIC_WATCH_PROGRESS_ENABLED === "1";

@@ -1,7 +1,7 @@
 import React, { forwardRef, useImperativeHandle, HTMLAttributes } from "react";
 
 import { sendGTMEvent } from "@next/third-parties/google";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import * as vidstackModuleOriginal from "@vidstack/react";
 
@@ -42,6 +42,7 @@ jest.mock("@vidstack/react", () => {
     currentTime: 0,
     duration: 100,
     paused: true,
+    state: { waiting: false, seeking: false },
     ended: false,
     canPlay: true,
     error: null,
@@ -70,6 +71,11 @@ jest.mock("@vidstack/react", () => {
 
   return {
     MediaPlayer: MockedMediaPlayer,
+    Track: ({ type, content }: { type: string; content: string }) => (
+      <span data-testid="track" data-type={type}>
+        {content}
+      </span>
+    ),
     MediaProvider: ({ children }: { children: React.ReactNode }) => <div data-testid="media-provider">{children}</div>,
     Poster: ({ src, alt, className }: { src?: string; alt?: string; className?: string }) => (
       <img data-testid="poster" src={src || ""} alt={alt || ""} className={className} />
@@ -136,6 +142,7 @@ describe("VideoPlayer", () => {
 
   const vidstackModule = jest.mocked(
     vidstackModuleOriginal as typeof vidstackModuleOriginal & {
+      __mockMediaPlayerInstance: { paused: boolean };
       __mockSubscribe: jest.Mock;
       __mockUseMediaState: jest.Mock;
       __getMediaPlayerProps: () => Record<string, unknown>;
@@ -157,6 +164,40 @@ describe("VideoPlayer", () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+  });
+
+  it("should count one view after thirty seconds of accumulated play excluding pause", () => {
+    jest.useFakeTimers();
+    const onWatchThreshold = jest.fn();
+    const media = vidstackModule.__mockMediaPlayerInstance;
+    render(<VideoPlayer {...defaultProps} onWatchThreshold={onWatchThreshold} />);
+    media.paused = false;
+    jest.advanceTimersByTime(20000);
+    media.paused = true;
+    jest.advanceTimersByTime(50000);
+    expect(onWatchThreshold).not.toHaveBeenCalled();
+    media.paused = false;
+    jest.advanceTimersByTime(10000);
+    expect(onWatchThreshold).toHaveBeenCalledTimes(1);
+    jest.advanceTimersByTime(30000);
+    expect(onWatchThreshold).toHaveBeenCalledTimes(1);
+    media.paused = true;
+    jest.useRealTimers();
+  });
+
+  it("should load historical SRT captions", () => {
+    render(<VideoPlayer {...defaultProps} captionsFile="/media/captions/history.srt" />);
+    expect(screen.getByTestId("track")).toHaveAttribute("data-type", "srt");
+  });
+
+  it("should load grant captions without credentials and refresh on expiry", async () => {
+    const onGrantError = jest.fn();
+    fetchMock.mockResponseOnce("", { status: 401 }).mockResponseOnce("WEBVTT");
+    const { rerender } = render(<VideoPlayer {...defaultProps} captionsFile="/en.vtt?st=old" onGrantError={onGrantError} />);
+    await waitFor(() => expect(onGrantError).toHaveBeenCalledTimes(1));
+    expect(fetchMock).toHaveBeenCalledWith("/en.vtt?st=old", expect.objectContaining({ credentials: "omit" }));
+    rerender(<VideoPlayer {...defaultProps} captionsFile="/en.vtt?st=fresh" onGrantError={onGrantError} />);
+    expect(await screen.findByTestId("track")).toHaveTextContent("WEBVTT");
   });
 
   describe("Rendering", () => {
@@ -469,7 +510,7 @@ describe("VideoPlayer", () => {
       });
     });
 
-    it("should track video_play_error with the error message on play failure", () => {
+    it("should track video_play_error without sending the raw message on play failure", () => {
       render(<VideoPlayer {...defaultProps} />);
       (getMediaPlayerProps().onPlayFail as (error: Error) => void)(new Error("playback failed"));
 
@@ -477,7 +518,7 @@ describe("VideoPlayer", () => {
         event: GA_EVENTS.VIDEO_PLAY_ERROR,
         event_category: ANALYTICS_CATEGORY.VIDEO_PLAYER,
         title: "Test Video",
-        message: "playback failed",
+        code: "unknown",
       });
     });
 

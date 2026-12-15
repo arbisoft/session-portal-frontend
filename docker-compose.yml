@@ -4,11 +4,15 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        NEXT_PUBLIC_BASE_URL:
+        NEXT_PUBLIC_WATCH_PROGRESS_ENABLED:
+        NEXT_PUBLIC_API_ORIGIN:
         NEXT_PUBLIC_CLIENT_ID:
         NEXT_PUBLIC_GTM_ID:
     ports:
       - "4200:4200"
     environment:
       NODE_ENV: production
+      API_UPSTREAM_ORIGIN:
+      AUTH_COOKIE_WRITE_LEGACY:
+      AUTH_LEGACY_WRITES_STOPPED_AT:
     restart: unless-stopped

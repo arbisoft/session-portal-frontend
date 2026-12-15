@@ -34,8 +34,10 @@ const access = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9"
 const mockFetch = global.fetch as jest.MockedFunction<typeof fetch>;
 
 describe("loginAndSetCookie", () => {
+  afterEach(() => jest.restoreAllMocks());
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.spyOn(Date, "now").mockReturnValue(1684839202000);
     mockCookies.set.mockClear();
     mockCookies.delete.mockClear();
     mockRedirect.mockClear();
@@ -72,6 +74,7 @@ describe("loginAndSetCookie", () => {
 
     expect(mockFetch).toHaveBeenCalledWith("http://localhost:1234/api/v1/users/login", {
       method: "POST",
+      redirect: "error",
       headers: {
         "Content-Type": "application/json",
       },
@@ -83,7 +86,7 @@ describe("loginAndSetCookie", () => {
       secure: false, // NODE_ENV is not production in test
       sameSite: "strict",
       path: "/",
-      maxAge: expect.any(Number),
+      maxAge: 20,
     });
 
     expect(result).toEqual({ ...mockResponse, access: null, refresh: null });
@@ -200,70 +203,23 @@ describe("loginAndSetCookie", () => {
     jest.restoreAllMocks();
   });
 
-  it("should use default maxAge when JWT decoding fails", async () => {
-    const formData = new FormData();
-    formData.append("auth_token", "token");
-
-    const mockResponse = {
-      access: "invalid.jwt.token",
-      refresh: "refresh_token",
-      user_info: {
-        avatar: "avatar_url",
-        first_name: "John",
-        full_name: "John Doe",
-        last_name: "Doe",
-      },
-    };
-
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: jest.fn().mockResolvedValue(mockResponse),
-    } as unknown as Response);
-
-    await loginAndSetCookie(formData);
-
-    expect(mockCookies.set).toHaveBeenCalledWith("access", mockResponse.access, {
-      httpOnly: true,
-      secure: false,
-      sameSite: "strict",
-      path: "/",
-      maxAge: 60 * 60 * 24 * 7, // 7 days default
-    });
+  it.each(["invalid.jwt.token", "x.eyJleHAiOjF9.x"])("should reject invalid or expired JWTs (%s)", async (token) => {
+    const form = new FormData();
+    form.append("auth_token", "token");
+    mockFetch.mockResolvedValueOnce({ ok: true, json: async () => ({ access: token }) } as Response);
+    await expect(loginAndSetCookie(form)).rejects.toThrow("Invalid access token expiry");
+    expect(mockCookies.set).not.toHaveBeenCalled();
   });
 
-  it("should set secure cookie in production", async () => {
-    const originalEnv = process.env;
-    process.env = { ...originalEnv, NODE_ENV: "production" };
-
-    const formData = new FormData();
-    formData.append("auth_token", "token");
-
-    const mockResponse = {
-      access: "access_token",
-      refresh: "refresh_token",
-      user_info: {
-        avatar: "avatar_url",
-        first_name: "John",
-        full_name: "John Doe",
-        last_name: "Doe",
-      },
-    };
-
-    mockFetch.mockResolvedValueOnce({
-      ok: true,
-      json: jest.fn().mockResolvedValue(mockResponse),
-    } as unknown as Response);
-
-    await loginAndSetCookie(formData);
-
-    expect(mockCookies.set).toHaveBeenCalledWith("access", mockResponse.access, {
-      httpOnly: true,
-      secure: true,
-      sameSite: "strict",
-      path: "/",
-      maxAge: 604800,
-    });
-    process.env = originalEnv;
+  it.each([
+    [409, "identity_conflict"],
+    [403, "account_denied"],
+  ])("should return a safe login error for %s", async (status, error) => {
+    const form = new FormData();
+    form.append("auth_token", "token");
+    mockFetch.mockResolvedValueOnce({ status, ok: false, json: async () => ["Google Authentication failed"] } as Response);
+    await expect(loginAndSetCookie(form)).resolves.toEqual({ error });
+    expect(mockCookies.set).not.toHaveBeenCalled();
   });
 });
 
@@ -278,7 +234,7 @@ describe("logoutAndClearCookie", () => {
   it("should clear access cookie and redirect to login", async () => {
     await logoutAndClearCookie();
 
-    expect(mockCookies.delete).toHaveBeenCalledWith("access");
+    expect(mockCookies.set).toHaveBeenCalledWith("access", "", expect.objectContaining({ secure: false, maxAge: 0 }));
     expect(mockRedirect).toHaveBeenCalledWith("/login");
   });
 });

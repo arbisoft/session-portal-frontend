@@ -270,6 +270,22 @@ describe("LoginPage", () => {
     });
   });
 
+  it.each([
+    ["identity_conflict", "We couldn't match this Google account. Contact IT."],
+    ["account_denied", "This Google account cannot access Sessions Portal. Contact IT."],
+  ])("should explain %s without logging in", async (error, message) => {
+    let successHandler: (param: object) => Promise<void>;
+    mockUseGoogleLogin.mockImplementation(({ onSuccess }) => {
+      successHandler = onSuccess;
+      return jest.fn();
+    });
+    mockLoginAndSetCookie.mockResolvedValueOnce({ error });
+    customRender(<LoginPage />);
+    await successHandler!({ access_token: "token123" });
+    await waitFor(() => expect(mockShowNotification).toHaveBeenCalledWith({ severity: "error", message }));
+    expect(mockDispatch).not.toHaveBeenCalled();
+  });
+
   it("handles failed login request and shows an error notification", async () => {
     let successHandler: ((param: object) => Promise<void>) | undefined;
 

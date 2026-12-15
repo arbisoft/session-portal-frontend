@@ -6,7 +6,8 @@
 
 | Variable | Present in example file | Usage observed |
 | --- | --- | --- |
-| `NEXT_PUBLIC_BASE_URL` | Yes | API host prefix in `src/constants/constants.ts` and media URL composition |
+| `API_UPSTREAM_ORIGIN` | Yes | Server-only login and BFF origin at runtime |
+| `NEXT_PUBLIC_API_ORIGIN` | Yes | Exact public media origin allowed in the browser at build time |
 | `NEXT_PUBLIC_CLIENT_ID` | Yes | Google OAuth provider in `src/app/layout.tsx` |
 | `NEXT_PUBLIC_GTM_ID` | Yes | Google Tag Manager initialization in `src/app/layout.tsx` |
 | `NEXT_PUBLIC_IMAGE_HOSTS` | No | Extra comma-separated hostnames the image optimizer may fetch from (`next.config.ts`) |
@@ -26,19 +27,11 @@ Additional variables are referenced elsewhere:
 | `NODE_ENV` | store config / Docker / Sentry | Dev tools, production behavior, Sentry sample rates and `withSentryConfig` gating |
 | `NEXT_RUNTIME` | `src/instrumentation.ts` | Set by Next.js; selects the Node.js or edge Sentry config |
 
-## Base URL Behavior
+## API origins
 
-`src/constants/constants.ts` defines:
+`src/lib/upstream.ts` reads `API_UPSTREAM_ORIGIN` on the server. Use a bare HTTPS origin or HTTP loopback, with no credentials, path, query or fragment. The login action and the two BFF routes use it. Browser queries target `/bff`.
 
-```ts
-export const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? "";
-```
-
-This value is used for:
-
-- API base URL construction in `src/redux/customBaseQuery.ts`
-- media URLs in UI helper functions such as `transformVideoToCardData`
-- thumbnail/video URLs in search and listing views
+`src/utils/media.ts` keeps root-relative paths and allows absolute URLs only from `NEXT_PUBLIC_API_ORIGIN`. Set that public origin before building. Never expose an internal upstream in a public variable. See [the rollout guide](mobile-app-web.md) for cookie phase settings and rollback.
 
 ## Next.js Configuration
 
@@ -49,7 +42,7 @@ This value is used for:
 - `productionBrowserSourceMaps: false`
 - Emotion compiler support
 - standalone build output (`output: "standalone"`)
-- `images.remotePatterns` — restricted to the `NEXT_PUBLIC_BASE_URL` host plus any hosts listed in `NEXT_PUBLIC_IMAGE_HOSTS`, not a wildcard
+- `images.remotePatterns` — restricted to the `NEXT_PUBLIC_API_ORIGIN` host plus any hosts listed in `NEXT_PUBLIC_IMAGE_HOSTS`, not a wildcard
 - build-time ESLint suppression via `ignoreDuringBuilds: true`
 - Sentry wrapper (`withSentryConfig`) applied for every `NODE_ENV` except `development`
 

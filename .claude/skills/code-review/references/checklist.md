@@ -21,10 +21,10 @@ Apply every applicable item. Mark Critical / Warning / Suggestion per the severi
 - [ ] `src/middleware.ts` fails closed — every route requires auth unless listed in `publicRoutes`; a newly added public route is a security decision and must be called out. New static asset paths need a file extension or a matcher exclusion, otherwise they are redirected to `/login`
 - [ ] JWT validity check (`isValidToken`) stays a local, no-network-call check (Edge Runtime constraint) — don't introduce a `fetch`/API call into middleware; JWT payload decoding goes through the shared `getJwtExpiry` helper in `src/utils/utils.ts`, never re-implemented inline
 - [ ] Any redirect target read from a query param (`redirect_to`) is validated via `isValidInternalRedirectPath` before being used in a `NextResponse.redirect` — an unvalidated redirect target is an open-redirect vulnerability
-- [ ] `src/app/login/actions.ts`'s server action sets the `access` cookie as HttpOnly server-side and returns `access: null, refresh: null` — the token must never be returned to, stored by, or read from client code
+- [ ] `src/app/login/actions.ts`'s server action sets the cookie via `src/lib/authCookie.ts` as HttpOnly server-side and returns `access: null, refresh: null` — the token must never be returned to, stored by, or read from client code
 - [ ] Client-side Redux login state (`loginActions.login`) is only dispatched after the server action returns successfully — not optimistically before the cookie is confirmed set
 - [ ] `customBaseQuery`'s `401` → `logout()` dispatch (imported from `src/redux/login/actions.ts`, never the string `"login/logout"`) is preserved in any new base query or query wrapper — don't bypass `customBaseQuery` with a raw `fetchBaseQuery` for a new API slice
-- [ ] Backend calls from the browser go only through the BFF proxy (`src/app/bff/[...path]/route.ts`); no client-side `fetch` to `BASE_URL` with an `Authorization` header, and no UI gating on a client-held token
+- [ ] Backend calls from the browser go only through the BFF proxy (`src/app/bff/[...path]/route.ts`); no client-side `fetch` to `API_UPSTREAM_ORIGIN` with an `Authorization` header, and no UI gating on a client-held token
 - [ ] Persisted Redux shape changes bump `version` and add a migration in `src/redux/store/configureStore.tsx`
 - [ ] No circular imports through the store (`baseApi` ↔ `customBaseQuery` ↔ `login/*`); shared actions live in leaf files
 
@@ -60,7 +60,7 @@ Apply every applicable item. Mark Critical / Warning / Suggestion per the severi
 - [ ] No hardcoded secrets (API base URLs, client IDs, Sentry DSNs) in source — these must come from `src/constants/constants.ts`'s `process.env.*` reads
 - [ ] A new env var that must stay server-only is **not** prefixed `NEXT_PUBLIC_` — that prefix inlines the value into the client bundle at build time; only genuinely public values (base URL, GTM ID, client ID meant for the browser) should use it
 - [ ] No open redirect — any redirect target derived from user input (query params, especially `redirect_to`) is validated against `isValidInternalRedirectPath` or equivalent before use in `NextResponse.redirect`/`router.push`
-- [ ] Auth tokens are never read from or written to `localStorage`/`sessionStorage`/Redux/a non-HttpOnly cookie, and never logged or sent in analytics events — the `access` cookie must stay HttpOnly, set only by the server action
+- [ ] Auth tokens are never read from or written to `localStorage`/`sessionStorage`/Redux/a non-HttpOnly cookie, and never logged or sent in analytics events — the cookie must stay HttpOnly and use `src/lib/authCookie.ts`
 - [ ] Security headers in `next.config.ts` (HSTS, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, CSP) are not weakened; any new third-party script/frame/connection is added to the CSP; no `'unsafe-eval'` outside development
 - [ ] `images.remotePatterns` never uses a wildcard host — only the backend host plus `NEXT_PUBLIC_IMAGE_HOSTS`
 - [ ] No `@ts-ignore`/`@ts-expect-error` in production code; test-only hooks live in `jest.setup.ts`

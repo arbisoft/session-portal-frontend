@@ -12,6 +12,7 @@ export type VideoCardProps = {
     video_file?: string;
   };
   onClick?: VoidFunction;
+  refreshThumbnail?: () => Promise<string | undefined>;
   href: string | UrlObject;
   variant?: "featured-card" | "search-card" | "related-card" | "normal-card";
   width?: string;

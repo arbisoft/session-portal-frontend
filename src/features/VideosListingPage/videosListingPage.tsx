@@ -18,7 +18,7 @@ import Button from "@/components/Button";
 import MainLayoutContainer from "@/components/containers/MainLayoutContainer";
 import EmptyState from "@/components/EmptyState";
 import { FeaturedSlider } from "@/components/FeaturedSlider/featuredSlider";
-import VideoCard from "@/components/VideoCard";
+import EventVideoCard from "@/features/EventVideoCard";
 import useNavigation from "@/hooks/useNavigation";
 import { useVideoQueryManager } from "@/hooks/useVideoQueryManager";
 import { OrderingField } from "@/models/Events";
@@ -162,12 +162,7 @@ const VideosListingPage = () => {
             Footer: () => <>{isFetching && !!videoListings?.next && <SkeletonLoader count={12} />}</>,
           }}
           itemContent={(_, videoCard) => (
-            <VideoCard
-              data={transformVideoToCardData(videoCard)}
-              href={`/videos/${videoCard.slug}`}
-              key={videoCard.id}
-              width="100%"
-            />
+            <EventVideoCard data={transformVideoToCardData(videoCard)} slug={videoCard.slug} key={videoCard.id} width="100%" />
           )}
         />
       </VideoListingContainer>
@@ -203,10 +198,10 @@ const VideosListingPage = () => {
             <FeaturedSlider
               slides={featuredVideos.map((featuredVideo, idx) => {
                 return (
-                  <VideoCard
+                  <EventVideoCard
                     data={transformVideoToCardData(featuredVideo)}
                     height="auto"
-                    href={`/videos/${featuredVideo.slug}`}
+                    slug={featuredVideo.slug}
                     key={idx}
                     variant="featured-card"
                     width="auto"

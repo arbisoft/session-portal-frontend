@@ -1,7 +1,9 @@
 import isEqual from "lodash/isEqual";
 import omit from "lodash/omit";
 
+import { WATCH_PROGRESS_ENABLED } from "@/constants/constants";
 import { EventDetail, Tag, AllEventResponse, EventsParams, Recommendation, Playlist, RecommendationParam } from "@/models/Events";
+import type { Playback, ProgressMutation, ProgressRecord } from "@/models/Events/progress";
 import { baseApi } from "@/redux/baseApi";
 
 const getEventsCacheKey = (params: Omit<EventsParams, "page">) => {
@@ -30,7 +32,37 @@ export const eventsApi = baseApi.injectEndpoints({
         url: `/events/videoasset/${id}/`,
         method: "GET",
       }),
+      extraOptions: { showErrorToast: false },
       providesTags: ["Event"],
+    }),
+    incrementViewCount: builder.mutation<{ view_count: number }, string>({
+      query: (slug) => ({ url: `/events/videoasset/${slug}/view/`, method: "POST" }),
+      extraOptions: { showErrorToast: false },
+    }),
+    playback: builder.query<Playback, string>({
+      query: (slug) => ({ url: `/events/videoasset/${slug}/playback/`, method: "GET" }),
+      extraOptions: { showErrorToast: false },
+      keepUnusedDataFor: 0,
+      transformResponse: ({
+        event_id,
+        video_id,
+        media_version,
+        duration_s,
+        revision,
+        resume_position_s,
+        origin_platform,
+        server_received_at,
+      }: Playback) => ({
+        event_id,
+        video_id,
+        media_version,
+        duration_s,
+        ...(WATCH_PROGRESS_ENABLED && { revision, resume_position_s, origin_platform, server_received_at }),
+      }),
+    }),
+    saveProgress: builder.mutation<ProgressRecord, { eventId: number; body: ProgressMutation }>({
+      query: ({ eventId, body }) => ({ url: `/me/progress/${eventId}/`, method: "PUT", body, keepalive: true }),
+      extraOptions: { showErrorToast: false, retryExpiredToken: true },
     }),
     eventTags: builder.query<Tag[], void>({
       query: () => ({
@@ -116,6 +148,9 @@ export const {
   useLazyGetEventsQuery,
   useLazyPlaylistsQuery,
   useLazyRecommendationQuery,
+  useIncrementViewCountMutation,
+  usePlaybackQuery,
+  useSaveProgressMutation,
   usePlaylistsQuery,
   useRecommendationQuery,
 } = eventsApi;

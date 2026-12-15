@@ -69,7 +69,8 @@ New tests added for previously untested feature pages to improve coverage on rou
 It also sets:
 
 ```ts
-process.env.NEXT_PUBLIC_BASE_URL = "http://localhost:1234";
+process.env.API_UPSTREAM_ORIGIN = "http://localhost:1234";
+process.env.NEXT_PUBLIC_API_ORIGIN = "http://localhost:1234";
 ```
 
 ## Test File Locations

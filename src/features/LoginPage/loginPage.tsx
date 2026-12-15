@@ -49,6 +49,17 @@ export default function LoginPage() {
       startTransition(async () => {
         try {
           const loginData = await loginAndSetCookie(formData);
+          if ("error" in loginData) {
+            trackEvent(GA_EVENTS.LOGIN_FAILED, ANALYTICS_CATEGORY.AUTH, { reason: loginData.error });
+            showNotification({
+              severity: "error",
+              message:
+                loginData.error === "identity_conflict"
+                  ? "We couldn't match this Google account. Contact IT."
+                  : "This Google account cannot access Sessions Portal. Contact IT.",
+            });
+            return;
+          }
           dispatch(loginActions.login(loginData));
           trackEvent(GA_EVENTS.LOGIN_SUCCESS, ANALYTICS_CATEGORY.AUTH, { method: "google" });
           if (redirectTo) {

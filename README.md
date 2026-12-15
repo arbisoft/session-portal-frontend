@@ -61,7 +61,8 @@ Frontend application for the Sessions Portal built with Next.js, React, and Type
 
 Copy `example.env.local` to `.env.local` and set:
 
-- `NEXT_PUBLIC_BASE_URL` for the backend API host
+- `API_UPSTREAM_ORIGIN` for the server-side login action and both BFFs (HTTPS or HTTP loopback, e.g. `http://127.0.0.1:8000`)
+- `NEXT_PUBLIC_API_ORIGIN` for the browser's exact public media origin at build time. Root-relative paths need no prefix
 - `NEXT_PUBLIC_CLIENT_ID` for Google OAuth
 - `NEXT_PUBLIC_GTM_ID` for Google Tag Manager
 - `NEXT_PUBLIC_SENTRY_DSN` for Sentry error reporting (leave empty to disable)
@@ -117,7 +118,7 @@ Containerized deployment details are documented in [`docs/deployment-and-release
 
 ## Troubleshooting
 
-- If API-backed screens do not load, verify that `.env.local` contains a valid `NEXT_PUBLIC_BASE_URL`.
+- If API-backed screens do not load, check the server-only `API_UPSTREAM_ORIGIN` in `.env.local` and restart Next. For missing absolute media URLs, check `NEXT_PUBLIC_API_ORIGIN` and rebuild.
 - If Google login does not initialize, verify `NEXT_PUBLIC_CLIENT_ID` in `.env.local`.
 - If no events reach GTM, verify `NEXT_PUBLIC_GTM_ID` in `.env.local`.
 - If nothing appears in Sentry, verify `NEXT_PUBLIC_SENTRY_DSN` is set. Source maps are uploaded only on non-development builds with `SENTRY_AUTH_TOKEN`.

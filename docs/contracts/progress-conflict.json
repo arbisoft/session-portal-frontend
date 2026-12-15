@@ -1,0 +1,18 @@
+{
+  "status": 409,
+  "data": {
+    "detail": "Revision conflict.",
+    "code": "revision_conflict",
+    "canonical": {
+      "event_id": 11,
+      "asset_id": 22,
+      "media_version": 3,
+      "position_s": 100,
+      "duration_s": 1000,
+      "revision": 12,
+      "origin_platform": "ios",
+      "server_received_at": "2026-01-01T00:00:00+00:00",
+      "completed": false
+    }
+  }
+}

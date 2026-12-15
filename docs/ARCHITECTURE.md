@@ -155,7 +155,7 @@ Route protection is handled by `src/middleware.ts`, which runs on every request 
 | Unauthenticated user visits any route except `/login` (fail closed, `publicRoutes`) | Redirected to `/login?redirect_to=<original path>` |
 | Paths under `/api`, `/bff`, `/_next`, or ending in a static file extension (png, svg, json, …) | Excluded by the matcher (the proxy route enforces its own 401) |
 
-Token validation reads the `access` HttpOnly cookie set by the `loginAndSetCookie` server action. It decodes the JWT payload to check expiry (`exp` claim) without a network call.
+Middleware and both BFFs call `readAccessCookie` in `src/lib/authCookie.ts`. The helper prefers `__Host-access` and accepts legacy `access` during the transition. Middleware decodes the JWT payload to check expiry (`exp` claim) without a network call.
 
 `isValidInternalRedirectPath` (in `src/utils/utils.ts`) prevents open redirect attacks by rejecting external URLs in the `redirect_to` parameter.
 
@@ -177,7 +177,8 @@ The upload UI (`/upload-video`) is behind a feature flag (`uploadVideo: { enable
 ## Security Headers and Deployment
 
 - `next.config.ts` no longer sets response security headers (HSTS, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`) or a `Content-Security-Policy-Report-Only`; these were removed. There is currently no CSP or hardened header set applied by the app.
-- `images.remotePatterns` allows only the `NEXT_PUBLIC_BASE_URL` host plus `NEXT_PUBLIC_IMAGE_HOSTS`.
+- Login and both BFFs use the server-only `API_UPSTREAM_ORIGIN`.
+- `images.remotePatterns` allows only the `NEXT_PUBLIC_API_ORIGIN` host plus `NEXT_PUBLIC_IMAGE_HOSTS`.
 - `GET /api/health` is the liveness probe used by the Docker `HEALTHCHECK`.
 - CI (`.github/workflows/build.yml`) runs lint, coverage tests, `npm audit --audit-level=critical`, the production build and Sonar.
 - `.github/dependabot.yml` opens weekly PRs against `dev` for npm (minor/patch grouped; majors of `next`, `react`, `react-dom` are manual), GitHub Actions and Docker (Node major is manual). Commit prefixes (`chore(deps)`, `chore(deps-dev)`, `ci(deps)`, `ci(docker)`) satisfy `@commitlint/config-conventional`.

@@ -454,3 +454,23 @@ describe("eventsApi endpoints", () => {
     });
   });
 });
+
+it("should omit playback grants and progress fields from the cache when sync is disabled", async () => {
+  const metadata = { event_id: 1, video_id: 2, media_version: 3, duration_s: 400 };
+  fetchMock.mockResponseOnce(
+    JSON.stringify({ ...metadata, stream: { url: "/video?st=temporary" }, revision: 1, resume_position_s: 42 })
+  );
+  const result = store.dispatch(eventsApi.endpoints.playback.initiate("demo"));
+  expect((await result).data).toEqual(metadata);
+  result.unsubscribe();
+});
+
+it("should send one bodyless view to the canonical slug without retrying a lost response", async () => {
+  fetchMock.mockRejectOnce(new Error("network failure"));
+  await store.dispatch(eventsApi.endpoints.incrementViewCount.initiate("demo"));
+  expect(fetchMock).toHaveBeenCalledTimes(1);
+  const request = fetchMock.mock.calls[0][0] as Request;
+  expect(request.url).toContain("/bff/events/videoasset/demo/view");
+  expect(request.method).toBe("POST");
+  expect(await request.text()).toBe("");
+});

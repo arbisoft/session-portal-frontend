@@ -1,4 +1,7 @@
 export interface EventDetail {
+  captions_file?: string | null;
+  video_type?: string;
+  view_count?: number;
   duration: number;
   event: Event;
   file_size: number;

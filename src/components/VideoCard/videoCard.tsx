@@ -1,4 +1,4 @@
-import React, { FC } from "react";
+import React, { FC, useState } from "react";
 
 import Box from "@mui/material/Box";
 import CardContent from "@mui/material/CardContent";
@@ -11,14 +11,31 @@ import Link from "next/link";
 import { DEFAULT_THUMBNAIL } from "@/constants/constants";
 import { BLUR_DATA_URI } from "@/constants/images";
 import { ANALYTICS_CATEGORY, GA_EVENTS, trackEvent } from "@/utils/analytics";
+import { isGrant } from "@/utils/media";
 
 import { ImageWrapper, VideoCardContainer } from "./styled";
 import { VideoCardProps } from "./types";
+
+function GrantThumbnail({
+  src,
+  refreshThumbnail,
+  ...props
+}: React.ComponentProps<typeof Image> & Pick<VideoCardProps, "refreshThumbnail">) {
+  const [replacement, setReplacement] = useState<string>();
+  const retry = async () => {
+    if (replacement) return;
+    setReplacement(DEFAULT_THUMBNAIL);
+    const fresh = await refreshThumbnail?.();
+    if (fresh) setReplacement(fresh);
+  };
+  return <Image {...props} src={replacement ?? src} unoptimized onError={retry} />;
+}
 
 const VideoCard: FC<VideoCardProps> = ({
   className,
   data,
   onClick,
+  refreshThumbnail,
   width = "315px",
   height = "310px",
   variant = "normal-card",
@@ -47,6 +64,20 @@ const VideoCard: FC<VideoCardProps> = ({
     "search-card": "(max-width: 600px) 100vw, (max-width: 1200px) 50vw, 315px",
   };
 
+  const src = data.thumbnail || DEFAULT_THUMBNAIL;
+  const imageProps = {
+    "data-testid": "video-card-image",
+    alt: data.title,
+    height: 196,
+    width: 315,
+    src,
+    loading: "lazy",
+    placeholder: "blur",
+    blurDataURL: BLUR_DATA_URI,
+    sizes: responsiveImageSizes[variant],
+    style: { borderRadius: "8px" },
+  } as const;
+
   return (
     <VideoCardContainer
       as="article"
@@ -73,19 +104,11 @@ const VideoCard: FC<VideoCardProps> = ({
         role="link"
       >
         <ImageWrapper className="image-wrapper">
-          {/* Thumbnail image */}
-          <Image
-            data-testid="video-card-image"
-            alt={data.title}
-            height={196}
-            width={315}
-            src={data.thumbnail || DEFAULT_THUMBNAIL}
-            loading="lazy"
-            placeholder="blur"
-            blurDataURL={BLUR_DATA_URI}
-            sizes={responsiveImageSizes[variant]}
-            style={{ borderRadius: "8px" }}
-          />
+          {isGrant(src) ? (
+            <GrantThumbnail key={src} {...imageProps} refreshThumbnail={refreshThumbnail} />
+          ) : (
+            <Image {...imageProps} unoptimized={src.startsWith("/media/")} />
+          )}
           {/* Video duration — visually small but needs screen reader context */}
           {data.video_duration && (
             <Typography

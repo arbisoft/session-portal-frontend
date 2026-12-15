@@ -1,10 +1,14 @@
+import { randomUUID } from "node:crypto";
+
 import "@testing-library/jest-dom";
 import "whatwg-fetch";
 import { cleanup } from "@testing-library/react";
 import { enableFetchMocks } from "jest-fetch-mock";
 
-// Mock base URL
-process.env.NEXT_PUBLIC_BASE_URL = "http://localhost:1234";
+process.env.API_UPSTREAM_ORIGIN = "http://localhost:1234";
+process.env.NEXT_PUBLIC_API_ORIGIN = "http://localhost:1234";
+
+if (!crypto.randomUUID) Object.defineProperty(crypto, "randomUUID", { value: randomUUID });
 
 enableFetchMocks();
 

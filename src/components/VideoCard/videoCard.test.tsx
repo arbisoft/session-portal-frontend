@@ -1,7 +1,7 @@
 import { createTheme } from "@mui/material/styles";
 
-import { BASE_URL, DEFAULT_THUMBNAIL } from "@/constants/constants";
-import { fireEvent, customRender as render, screen } from "@/jest/utils/testUtils";
+import { PUBLIC_API_ORIGIN, DEFAULT_THUMBNAIL } from "@/constants/constants";
+import { fireEvent, customRender as render, screen, waitFor } from "@/jest/utils/testUtils";
 import { convertSecondsToFormattedTime, formatDateTime } from "@/utils/utils";
 
 import ThemeProvider from "../theme/theme-provider";
@@ -25,7 +25,7 @@ const mockProps: VideoCardProps = {
     description: "This is a detailed description of the video content.",
     event_time: formatDateTime("2025-01-09T06:00:00Z"),
     organizer: "John Doe",
-    thumbnail: `${BASE_URL}/media/thumbnails/Screenshot_2025-02-12_at_1.13.39PM.png`,
+    thumbnail: `${PUBLIC_API_ORIGIN}/media/thumbnails/Screenshot_2025-02-12_at_1.13.39PM.png`,
     title: "Refresher & AMA Session on Competency Framework Changes - January 2025",
     video_duration: convertSecondsToFormattedTime(1830),
     video_file: "http://commondatastorage.googleapis.com/gtv-videos-bucket/sample/BigBuckBunny.mp4",
@@ -50,6 +50,19 @@ describe("VideoCard", () => {
     expect(screen.getByTestId("video-card-duration")).toHaveTextContent(mockProps.data.video_duration);
     const imgUrl = screen.getByTestId("video-card-image").getAttribute("src") ?? "";
     expect(decodeURIComponent(imgUrl)).toContain(mockProps.data.thumbnail);
+  });
+
+  it("should bypass optimization and renew a rejected grant once", async () => {
+    const thumbnail = "/api/v1/thumb.webp?st=old";
+    const fresh = "/api/v1/thumb.webp?st=fresh";
+    const refreshThumbnail = jest.fn().mockResolvedValue(fresh);
+    render(<VideoCard {...mockProps} refreshThumbnail={refreshThumbnail} data={{ ...mockProps.data, thumbnail }} />);
+    const image = screen.getByTestId("video-card-image");
+    expect(image).toHaveProperty("src", window.location.origin + thumbnail);
+    fireEvent.error(image);
+    await waitFor(() => expect(image).toHaveProperty("src", window.location.origin + fresh));
+    fireEvent.error(image);
+    expect(refreshThumbnail).toHaveBeenCalledTimes(1);
   });
 
   it("should displays default image when thumbnail is not provided", () => {
