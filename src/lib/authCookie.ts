@@ -10,7 +10,7 @@ type CookieWriter = Pick<NextResponse["cookies"], "set">;
 const secure = () => process.env.NODE_ENV === "production" || process.env.AUTH_COOKIE_HTTPS === "1";
 const stoppedAt = () => Date.parse(process.env.AUTH_LEGACY_WRITES_STOPPED_AT ?? "");
 const writesLegacy = () =>
-  !secure() || (process.env.AUTH_COOKIE_WRITE_LEGACY === "1" && !process.env.AUTH_LEGACY_WRITES_STOPPED_AT);
+  !secure() || ((process.env.AUTH_COOKIE_WRITE_LEGACY ?? "1") === "1" && !process.env.AUTH_LEGACY_WRITES_STOPPED_AT);
 
 export function readAccessCookie(cookies: NextRequest["cookies"]) {
   if (secure()) {
@@ -38,7 +38,7 @@ export function writeAccessCookie(cookies: CookieWriter, token: string) {
   if (!Number.isSafeInteger(maxAge) || maxAge <= 0) throw new Error("Invalid access token expiry");
 
   if (writesLegacy()) {
-    if (secure()) setCookie(cookies, HOST);
+    if (secure()) setCookie(cookies, HOST, token, maxAge);
     setCookie(cookies, LEGACY, token, maxAge);
   } else {
     setCookie(cookies, HOST, token, maxAge);

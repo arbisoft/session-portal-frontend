@@ -89,6 +89,21 @@ it("should replace legacy at HTTPS login and clear both at logout", () => {
   expectCleared(response);
 });
 
+it("should default to dual reads and dual writes when both migration settings are absent", async () => {
+  delete process.env.AUTH_COOKIE_WRITE_LEGACY;
+  delete process.env.AUTH_LEGACY_WRITES_STOPPED_AT;
+  const cookie = `access=${legacy}`;
+  for (const response of [middleware(request(cookie)), ...(await both(cookie))]) {
+    expect(response.status).toBe(200);
+    expect(response.headers.has("set-cookie")).toBe(false);
+  }
+  const login = new NextResponse();
+  writeAccessCookie(login.cookies, preferred);
+  for (const name of ["__Host-access", "access"]) {
+    expect(login.cookies.get(name)).toMatchObject({ value: preferred, secure: true, maxAge: 42 });
+  }
+});
+
 it("should support the reader-first stage and preserve credentials on transport failures", async () => {
   delete process.env.AUTH_LEGACY_WRITES_STOPPED_AT;
   process.env.AUTH_COOKIE_WRITE_LEGACY = "1";
