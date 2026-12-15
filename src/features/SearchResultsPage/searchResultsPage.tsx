@@ -16,11 +16,10 @@ import { Virtuoso } from "react-virtuoso";
 import MainLayoutContainer from "@/components/containers/MainLayoutContainer";
 import EmptyState from "@/components/EmptyState";
 import VideoCard from "@/components/VideoCard";
-import { BASE_URL, DEFAULT_THUMBNAIL } from "@/constants/constants";
 import { EventsParams } from "@/models/Events";
 import { useLazyGetEventsQuery } from "@/redux/events/apiSlice";
 import { ANALYTICS_CATEGORY, GA_EVENTS, trackEvent } from "@/utils/analytics";
-import { convertSecondsToFormattedTime, formatDateTime, fullName, parseNonPassedParams } from "@/utils/utils";
+import { parseNonPassedParams, transformVideoToCardData } from "@/utils/utils";
 
 import { FilterBox, SearchCardLoadingState, SearchResultsContainer } from "./styled";
 import { defaultParams } from "./types";
@@ -95,20 +94,7 @@ const SearchResultsPage = () => {
       }}
       itemContent={(_, event) => (
         <Box pb={4} height={isLargeScreen ? 260 : undefined}>
-          <VideoCard
-            data={{
-              description: event.description,
-              event_time: formatDateTime(event.event_time),
-              organizer: event.presenters.map(fullName).join(", "),
-              thumbnail: event.thumbnail ? BASE_URL.concat(event.thumbnail) : DEFAULT_THUMBNAIL,
-              title: event.title,
-              video_duration: convertSecondsToFormattedTime(event.video_duration),
-              video_file: event.video_file ? BASE_URL.concat(event.video_file) : undefined,
-            }}
-            width="100%"
-            variant="search-card"
-            href={`/videos/${event.slug}`}
-          />
+          <VideoCard data={transformVideoToCardData(event)} width="100%" variant="search-card" href={`/videos/${event.slug}`} />
         </Box>
       )}
       components={{

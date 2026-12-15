@@ -1,7 +1,7 @@
 import React, { forwardRef, useImperativeHandle, HTMLAttributes } from "react";
 
 import { sendGTMEvent } from "@next/third-parties/google";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import * as vidstackModuleOriginal from "@vidstack/react";
 
@@ -70,6 +70,11 @@ jest.mock("@vidstack/react", () => {
 
   return {
     MediaPlayer: MockedMediaPlayer,
+    Track: ({ type, content }: { type: string; content: string }) => (
+      <span data-testid="track" data-type={type}>
+        {content}
+      </span>
+    ),
     MediaProvider: ({ children }: { children: React.ReactNode }) => <div data-testid="media-provider">{children}</div>,
     Poster: ({ src, alt, className }: { src?: string; alt?: string; className?: string }) => (
       <img data-testid="poster" src={src || ""} alt={alt || ""} className={className} />
@@ -157,6 +162,21 @@ describe("VideoPlayer", () => {
 
   afterEach(() => {
     jest.clearAllMocks();
+  });
+
+  it("should load historical SRT captions", () => {
+    render(<VideoPlayer {...defaultProps} captionsFile="/media/captions/history.srt" />);
+    expect(screen.getByTestId("track")).toHaveAttribute("data-type", "srt");
+  });
+
+  it("should load grant captions without credentials and refresh on expiry", async () => {
+    const onGrantError = jest.fn();
+    fetchMock.mockResponseOnce("", { status: 401 }).mockResponseOnce("WEBVTT");
+    const { rerender } = render(<VideoPlayer {...defaultProps} captionsFile="/en.vtt?st=old" onGrantError={onGrantError} />);
+    await waitFor(() => expect(onGrantError).toHaveBeenCalledTimes(1));
+    expect(fetchMock).toHaveBeenCalledWith("/en.vtt?st=old", expect.objectContaining({ credentials: "omit" }));
+    rerender(<VideoPlayer {...defaultProps} captionsFile="/en.vtt?st=fresh" onGrantError={onGrantError} />);
+    expect(await screen.findByTestId("track")).toHaveTextContent("WEBVTT");
   });
 
   describe("Rendering", () => {

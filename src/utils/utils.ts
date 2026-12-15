@@ -1,7 +1,9 @@
 import { format, parseISO } from "date-fns";
 
-import { BASE_URL, DEFAULT_THUMBNAIL } from "@/constants/constants";
+import { DEFAULT_THUMBNAIL } from "@/constants/constants";
 import { Event } from "@/models/Events";
+
+import { mediaUrl } from "./media";
 
 export function formatDateTime(event_time: string) {
   return format(parseISO(event_time), "MMM dd, yyyy");
@@ -63,10 +65,10 @@ export const getQueryValue = (key?: string | string[]) => {
 export const transformVideoToCardData = (video: Event) => ({
   event_time: formatDateTime(video.event_time),
   organizer: video.presenters.map(fullName).join(", "),
-  thumbnail: video.thumbnail ? BASE_URL.concat(video.thumbnail) : DEFAULT_THUMBNAIL,
+  thumbnail: mediaUrl(video.thumbnail) ?? DEFAULT_THUMBNAIL,
   title: video.title,
   video_duration: convertSecondsToFormattedTime(video.video_duration),
-  video_file: video.video_file ? BASE_URL.concat(video.video_file) : undefined,
+  video_file: mediaUrl(video.video_file),
   description: video.description,
 });
 

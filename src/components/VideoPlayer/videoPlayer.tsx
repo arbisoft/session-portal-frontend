@@ -1,11 +1,13 @@
 "use client";
 
-import React, { FC, useEffect, useRef } from "react";
+import React, { FC, useEffect, useRef, useState } from "react";
 
 import PlayCircleIcon from "@mui/icons-material/PlayCircle";
 import {
   MediaPlayer,
   MediaProvider,
+  Track,
+  type VideoMimeType,
   useMediaState,
   Poster,
   type MediaPlayerInstance,
@@ -18,11 +20,39 @@ import "@vidstack/react/player/styles/default/theme.css";
 import "@vidstack/react/player/styles/default/layouts/video.css";
 
 import { ANALYTICS_CATEGORY, GA_EVENTS, trackEvent } from "@/utils/analytics";
+import { isGrant } from "@/utils/media";
 
 import { VideoPlayerProps } from "./types";
 import "./styles.css";
 
+const formats: Record<string, VideoMimeType> = {
+  "video/mp4": "video/mp4",
+  "video/webm": "video/webm",
+  "video/ogg": "video/ogg",
+  "video/x-msvideo": "video/avi",
+};
+
+function GrantCaptions({ src, onError }: { src: string; onError?: VoidFunction }) {
+  const [content, setContent] = useState("");
+  useEffect(() => {
+    const abort = new AbortController();
+    fetch(src, { credentials: "omit", cache: "no-store", signal: abort.signal })
+      .then(async (response) => {
+        if (response.ok) setContent(await response.text());
+        else if (response.status === 401 || response.status === 403) onError?.();
+      })
+      .catch(() => {
+        if (!abort.signal.aborted) onError?.();
+      });
+    return () => abort.abort();
+  }, [src, onError]);
+  return content ? <Track content={content} type="vtt" kind="subtitles" label="English" language="en" default /> : null;
+}
+
 const VideoPlayer: FC<VideoPlayerProps> = ({
+  captionsFile,
+  onGrantError,
+  videoType,
   className,
   crossOrigin = true,
   height,
@@ -58,7 +88,7 @@ const VideoPlayer: FC<VideoPlayerProps> = ({
         crossOrigin={crossOrigin}
         playsInline={playsInline}
         ref={player}
-        src={videoSrc}
+        src={videoSrc?.startsWith("/bff/video/") ? { src: videoSrc, type: formats[videoType ?? ""] ?? "video/mp4" } : videoSrc}
         title={title}
         onPlay={() => trackEvent(GA_EVENTS.VIDEO_PLAY, ANALYTICS_CATEGORY.VIDEO_PLAYER, { title: videoLabel })}
         onPause={() => trackEvent(GA_EVENTS.VIDEO_PAUSE, ANALYTICS_CATEGORY.VIDEO_PLAYER, { title: videoLabel })}
@@ -86,7 +116,25 @@ const VideoPlayer: FC<VideoPlayerProps> = ({
         }
       >
         <MediaProvider>
-          <Poster className="vds-poster" src={posterSrc} alt={posterAlt} />
+          <Poster
+            className="vds-poster"
+            src={posterSrc}
+            alt={posterAlt}
+            onError={isGrant(posterSrc) ? onGrantError : undefined}
+          />
+          {captionsFile &&
+            (isGrant(captionsFile) ? (
+              <GrantCaptions key={captionsFile} src={captionsFile} onError={onGrantError} />
+            ) : (
+              <Track
+                src={captionsFile}
+                kind="subtitles"
+                label="English"
+                language="en"
+                type={captionsFile.split(/[?#]/)[0].toLowerCase().endsWith(".srt") ? "srt" : "vtt"}
+                default
+              />
+            ))}
         </MediaProvider>
 
         {isPaused && (

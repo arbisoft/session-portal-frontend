@@ -30,6 +30,7 @@ export const eventsApi = baseApi.injectEndpoints({
         url: `/events/videoasset/${id}/`,
         method: "GET",
       }),
+      extraOptions: { showErrorToast: false },
       providesTags: ["Event"],
     }),
     eventTags: builder.query<Tag[], void>({

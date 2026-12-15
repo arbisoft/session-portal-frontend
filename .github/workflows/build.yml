@@ -31,7 +31,7 @@ jobs:
       - run: npm audit --omit=dev --audit-level=critical
       - run: npm run build
         env:
-          NEXT_PUBLIC_BASE_URL: https://example.invalid
+          NEXT_PUBLIC_API_ORIGIN: https://example.invalid
       - uses: SonarSource/sonarqube-scan-action@v6
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

@@ -1,7 +1,7 @@
 import { withSentryConfig } from "@sentry/nextjs";
 import { NextConfig } from "next";
 
-import { ALLOWED_IMAGE_HOSTS, BASE_URL, SENTRY_ORG, SENTRY_PROJECT } from "@/constants/constants";
+import { ALLOWED_IMAGE_HOSTS, PUBLIC_API_ORIGIN, SENTRY_ORG, SENTRY_PROJECT } from "@/constants/constants";
 
 const getHostname = (url: string) => {
   try {
@@ -12,7 +12,7 @@ const getHostname = (url: string) => {
 };
 
 // Only the media backend (plus optional NEXT_PUBLIC_IMAGE_HOSTS) may be proxied by the image optimizer.
-const imageHostnames = [getHostname(BASE_URL), ...ALLOWED_IMAGE_HOSTS].filter((host): host is string => Boolean(host));
+const imageHostnames = [getHostname(PUBLIC_API_ORIGIN), ...ALLOWED_IMAGE_HOSTS].filter((host): host is string => Boolean(host));
 
 const nextConfig: NextConfig = {
   // Lint runs in CI and the pre-commit hook (`npm run lint`), so it is skipped during `next build`.

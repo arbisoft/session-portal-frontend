@@ -1,5 +1,5 @@
 /* c8 ignore next */
-export const BASE_URL = process.env.NEXT_PUBLIC_BASE_URL ?? "";
+export const PUBLIC_API_ORIGIN = process.env.NEXT_PUBLIC_API_ORIGIN ?? "";
 export const CLIENT_ID = process.env.NEXT_PUBLIC_CLIENT_ID ?? "";
 export const HOTJAR_ID = process.env.NEXT_PUBLIC_HOTJAR_ID ?? "6412285";
 export const GTM_ID = process.env.NEXT_PUBLIC_GTM_ID ?? "";

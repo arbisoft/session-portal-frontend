@@ -231,23 +231,23 @@ describe("isValidInternalRedirectPath", () => {
   });
 });
 
-describe("BASE_URL constant", () => {
+describe("PUBLIC_API_ORIGIN constant", () => {
   beforeEach(() => {
     jest.resetModules(); // Reset module cache to re-import process.env values
-    delete process.env.NEXT_PUBLIC_BASE_URL;
+    delete process.env.NEXT_PUBLIC_API_ORIGIN;
   });
 
-  it("should use NEXT_PUBLIC_BASE_URL when defined", () => {
-    process.env.NEXT_PUBLIC_BASE_URL = "https://example.com";
-    const { BASE_URL } = require("../constants/constants");
+  it("should use NEXT_PUBLIC_API_ORIGIN when defined", () => {
+    process.env.NEXT_PUBLIC_API_ORIGIN = "https://example.com";
+    const { PUBLIC_API_ORIGIN } = require("../constants/constants");
 
-    expect(BASE_URL).toBe("https://example.com");
+    expect(PUBLIC_API_ORIGIN).toBe("https://example.com");
   });
 
-  it("should default to an empty string when NEXT_PUBLIC_BASE_URL is undefined", () => {
-    const { BASE_URL } = require("../constants/constants");
+  it("should default to an empty string when NEXT_PUBLIC_API_ORIGIN is undefined", () => {
+    const { PUBLIC_API_ORIGIN } = require("../constants/constants");
 
-    expect(BASE_URL).toBe("");
+    expect(PUBLIC_API_ORIGIN).toBe("");
   });
 });
 
@@ -306,10 +306,10 @@ describe("transformVideoToCardData", () => {
     const mockEvent = {
       event_time: "2023-10-05T12:00:00Z",
       presenters: [{ first_name: "John", last_name: "Doe" }],
-      thumbnail: "thumb.jpg",
+      thumbnail: "/thumb.jpg",
       title: "Test Video",
       video_duration: 125,
-      video_file: "video.mp4",
+      video_file: "/video.mp4",
       description: "Test description",
     };
 
@@ -318,10 +318,10 @@ describe("transformVideoToCardData", () => {
     expect(result).toEqual({
       event_time: "Oct 05, 2023",
       organizer: "John Doe",
-      thumbnail: "http://localhost:1234thumb.jpg",
+      thumbnail: "/thumb.jpg",
       title: "Test Video",
       video_duration: "02:05",
-      video_file: "http://localhost:1234video.mp4",
+      video_file: "/video.mp4",
       description: "Test description",
     });
   });
