@@ -72,6 +72,7 @@ it("should clear even an empty preferred cookie without falling back", async () 
 });
 
 it("should ignore legacy after exactly seven days", async () => {
+  process.env.AUTH_COOKIE_WRITE_LEGACY = "1";
   jest.spyOn(Date, "now").mockReturnValue(now + 1000);
   const cookie = `access=${legacy}`;
   expect(middleware(request(cookie)).status).toBe(307);
@@ -89,6 +90,7 @@ it("should replace legacy at HTTPS login and clear both at logout", () => {
 });
 
 it("should support the reader-first stage and preserve credentials on transport failures", async () => {
+  delete process.env.AUTH_LEGACY_WRITES_STOPPED_AT;
   process.env.AUTH_COOKIE_WRITE_LEGACY = "1";
   const response = new NextResponse();
   writeAccessCookie(response.cookies, legacy);

@@ -51,7 +51,8 @@ export function watchProgress(playback: Playback, save: SaveProgress | undefined
   const finished = (seconds: number) => seconds >= duration * 0.95 || duration - seconds <= 30;
   const position = save ? (playback.resume_position_s ?? 0) : 0;
   let revision = playback.revision ?? 0;
-  let pending = save ? saved?.pending : undefined;
+  const stored = saved?.pending;
+  let pending = save && stored?.asset_id === assetId && stored.media_version === version ? stored : undefined;
   let latest: Snapshot =
     (pending || !save) && saved
       ? saved.latest
@@ -120,7 +121,11 @@ export function watchProgress(playback: Playback, save: SaveProgress | undefined
         onConflict(canonical.completed ? 0 : canonical.position_s);
       } else if (status && status < 500 && status !== 429) {
         stopped = true;
-        localStorage.removeItem(key);
+        try {
+          localStorage.removeItem(key);
+        } catch {
+          return;
+        }
       }
       // A lost reply leaves the immutable operation in place for the next checkpoint.
       return;

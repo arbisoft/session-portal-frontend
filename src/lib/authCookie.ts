@@ -8,15 +8,17 @@ const WEEK = 7 * 24 * 60 * 60 * 1000;
 type CookieWriter = Pick<NextResponse["cookies"], "set">;
 
 const secure = () => process.env.NODE_ENV === "production" || process.env.AUTH_COOKIE_HTTPS === "1";
-const writesLegacy = () => !secure() || process.env.AUTH_COOKIE_WRITE_LEGACY === "1";
+const stoppedAt = () => Date.parse(process.env.AUTH_LEGACY_WRITES_STOPPED_AT ?? "");
+const writesLegacy = () =>
+  !secure() || (process.env.AUTH_COOKIE_WRITE_LEGACY === "1" && !process.env.AUTH_LEGACY_WRITES_STOPPED_AT);
 
 export function readAccessCookie(cookies: NextRequest["cookies"]) {
   if (secure()) {
     const preferred = cookies.get(HOST);
     if (preferred) return preferred.value;
 
-    const stoppedAt = Date.parse(process.env.AUTH_LEGACY_WRITES_STOPPED_AT ?? "");
-    if (!writesLegacy() && !(Date.now() < stoppedAt + WEEK)) return undefined;
+    const withinWindow = Date.now() < stoppedAt() + WEEK;
+    if (!writesLegacy() && !withinWindow) return undefined;
   }
   return cookies.get(LEGACY)?.value;
 }
