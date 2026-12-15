@@ -89,7 +89,7 @@ it("should replace legacy at HTTPS login and clear both at logout", () => {
   expectCleared(response);
 });
 
-it("should default to dual reads and dual writes when both migration settings are absent", async () => {
+it("should read legacy access and write only legacy when migration settings are absent", async () => {
   delete process.env.AUTH_COOKIE_WRITE_LEGACY;
   delete process.env.AUTH_LEGACY_WRITES_STOPPED_AT;
   const cookie = `access=${legacy}`;
@@ -99,9 +99,8 @@ it("should default to dual reads and dual writes when both migration settings ar
   }
   const login = new NextResponse();
   writeAccessCookie(login.cookies, preferred);
-  for (const name of ["__Host-access", "access"]) {
-    expect(login.cookies.get(name)).toMatchObject({ value: preferred, secure: true, maxAge: 42 });
-  }
+  expect(login.cookies.get("access")).toMatchObject({ value: preferred, secure: true, maxAge: 42 });
+  expect(login.cookies.get("__Host-access")).toMatchObject({ value: "", secure: true, maxAge: 0 });
 });
 
 it("should support the reader-first stage and preserve credentials on transport failures", async () => {
@@ -109,7 +108,8 @@ it("should support the reader-first stage and preserve credentials on transport 
   process.env.AUTH_COOKIE_WRITE_LEGACY = "1";
   const response = new NextResponse();
   writeAccessCookie(response.cookies, legacy);
-  expect(response.cookies.get("access")?.value).toBe(legacy);
+  expect(response.cookies.get("access")).toMatchObject({ value: legacy, secure: true, maxAge: 42 });
+  expect(response.cookies.get("__Host-access")).toMatchObject({ value: "", secure: true, maxAge: 0 });
   mockFetch.mockRejectedValue(new Error("Unavailable"));
   for (const failed of await both(`access=${legacy}`)) {
     expect(failed.status).toBe(502);

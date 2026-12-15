@@ -38,7 +38,7 @@ export function writeAccessCookie(cookies: CookieWriter, token: string) {
   if (!Number.isSafeInteger(maxAge) || maxAge <= 0) throw new Error("Invalid access token expiry");
 
   if (writesLegacy()) {
-    if (secure()) setCookie(cookies, HOST, token, maxAge);
+    if (secure()) setCookie(cookies, HOST);
     setCookie(cookies, LEGACY, token, maxAge);
   } else {
     setCookie(cookies, HOST, token, maxAge);
