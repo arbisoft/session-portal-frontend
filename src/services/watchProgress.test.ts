@@ -1,5 +1,7 @@
 import type { ProgressMutation } from "@/models/Events/progress";
 
+import conflict from "../../docs/contracts/progress-conflict.json";
+
 import { clearWatchProgress, watchProgress } from "./watchProgress";
 
 const playback = { event_id: 11, video_id: 22, media_version: 3, duration_s: 1000, revision: 8, resume_position_s: 42 };
@@ -63,19 +65,7 @@ it("should replay the original mutation after a lost reply and reload", async ()
 
 it("should discard local successors on a revision conflict and adopt canonical state", async () => {
   const seek = jest.fn();
-  const save = jest.fn(accept).mockRejectedValueOnce({
-    status: 409,
-    data: {
-      code: "revision_conflict",
-      canonical: {
-        asset_id: 22,
-        media_version: 3,
-        revision: 12,
-        position_s: 100,
-        completed: false,
-      },
-    },
-  });
+  const save = jest.fn(accept).mockRejectedValueOnce(conflict);
   const progress = watchProgress(playback, save, seek);
   progress.checkpoint(70);
   progress.checkpoint(80);

@@ -38,7 +38,7 @@ A present `__Host-access` always wins, even when empty or rejected. A sole `acce
 
 Playback supplies event ID, video ID, media version and duration. Without approval, resume stays local until sign-out. There are no progress reads, writes or pending sync operations. With approval, test a saved iOS position, an unsaved video with revision zero, pause, seek, background, end, and 15-second checkpoints. Confirm a guarded PUT to `/bff/me/progress/{event_id}` with `origin_platform=web`. Replay a lost reply with the same immutable mutation ID, then verify a second device's revision conflict supersedes queued positions. Check completion at 95% or 30 seconds remaining, explicit restart and logout cleanup.
 
-The inspected backend at `90275a6` supplies playback metadata but lacks BE-3.1 routes. Keep sync disabled until contract tests confirm the canonical record plus `mutation_id` on success and `{code: "revision_conflict", canonical: {...}}` on conflict. The spec leaves that conflict envelope unspecified.
+BE-3.1 returns the canonical snapshot plus `mutation_id` on success. A stale write returns HTTP 409 with `{detail, code: "revision_conflict", canonical: {...}}`. Compare [the shared response fixture](contracts/progress-conflict.json) with BE-3's `events/tests/test_progress.py::test_replay_conflict_and_web` and `test_empty_conflict`. The latter has revision zero and null origin and timestamp. Run the web conflict test in `src/services/watchProgress.test.ts` against the same shape. Other terminal 4xx responses discard pending sync while preserving local checkpoints. Leave sync disabled pending PO-6 approval.
 
 ## Operator browser acceptance
 
