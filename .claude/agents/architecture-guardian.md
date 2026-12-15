@@ -34,9 +34,9 @@ Size and complexity: keep components under about 250 lines and functions under a
 
 ### 2. Auth and token handling (security-critical)
 
-- The access token lives only in the HttpOnly `access` cookie (`ACCESS_COOKIE_NAME`). It must never reach client JS, Redux, `localStorage` or `sessionStorage`, logs or analytics events. `loginAndSetCookie` returns `access: null, refresh: null`. Keep it that way.
-- Client code calls the backend only through RTK Query, whose base query targets the BFF proxy `/bff/*` (`src/app/bff/[...path]/route.ts`). The proxy requires the `x-requested-with` guard header (constants `API_PROXY_GUARD_*`), which only `customBaseQuery` sets. Any new client that calls the proxy must send it. Never add a client-side `fetch` to `BASE_URL` with an `Authorization` header. Never read the token in the browser to gate UI. Authentication status comes from the middleware.
-- New server-side code that calls the backend on the user's behalf goes through a server action or route handler that reads the cookie via `next/headers`.
+- The access token lives only in an HttpOnly cookie managed by `src/lib/authCookie.ts`. During Phase 1 read both names, prefer `__Host-access`, and write only `access` while expiring the host cookie. Reverse the writes only after the fleet switches. It must never reach client JS, Redux, `localStorage` or `sessionStorage`, logs or analytics events. `loginAndSetCookie` returns `access: null, refresh: null`. Keep it that way.
+- Client code calls the backend only through RTK Query, whose base query targets the BFF proxy `/bff/*` (`src/app/bff/[...path]/route.ts`). The proxy requires the `x-requested-with` guard header (constants `API_PROXY_GUARD_*`), which only `customBaseQuery` sets. Any new client that calls the proxy must send it. Never add a client-side `fetch` to `API_UPSTREAM_ORIGIN` with an `Authorization` header. Never read the token in the browser to gate UI. Authentication status comes from the middleware.
+- New server-side code that calls the backend on the user's behalf goes through a server action or route handler that uses `src/lib/authCookie.ts` and the server-only `API_UPSTREAM_ORIGIN`. Browser media URLs may use `NEXT_PUBLIC_API_ORIGIN` or a root-relative path.
 - `src/middleware.ts` fails closed. Every route requires auth unless it is in `publicRoutes`. Adding a public route is a security decision: call it out in your report. New static asset paths need a file extension or an entry in the matcher exclusions.
 - `redux-persist` may persist only non-sensitive UI or profile data. Changing the persisted shape means bumping `version` and adding a migration in `configureStore.tsx`.
 - Use the `logout` action from `redux/login/actions.ts`. Never dispatch the string `"login/logout"`.
@@ -86,7 +86,7 @@ Size and complexity: keep components under about 250 lines and functions under a
 1. **List the change.** Run `git status --short` and `git diff HEAD --stat`. Read each changed or new file in full. Read the neighbors when placement matters.
 2. **Check each rule section** above against the change. Use Grep to verify, for example:
    - `grep -rnE "localStorage|sessionStorage" src` for token or sensitive-data storage
-   - `grep -rnE "Authorization|BASE_URL" src` for client-side backend calls
+   - `grep -rnE "Authorization|API_UPSTREAM_ORIGIN|NEXT_PUBLIC_API_ORIGIN|PUBLIC_API_ORIGIN" src` for leaked server origins, client bearer headers and absolute media URLs outside the public allow-list
    - `grep -rnE "@ts-ignore|@ts-expect-error|dangerouslySetInnerHTML" src`
    - `grep -rn "process.env" src` for env reads outside `constants.ts`
    - `grep -rnE "from \"@/(features|redux)" src/components` for layering violations

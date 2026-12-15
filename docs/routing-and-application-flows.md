@@ -44,8 +44,8 @@ The middleware intercepts requests to enforce authentication:
 
 ### Server Actions (`actions.ts`)
 
-- `loginAndSetCookie`: Receives the Google OAuth `access_token` via `FormData`, calls `POST /api/v1/users/login` on the server, sets an HttpOnly `access` cookie (expiry derived from JWT `exp` claim), and returns the session data. The client component then dispatches `loginActions.login(data)` to update Redux state.
-- `logoutAndClearCookie`: Deletes the `access` cookie and calls `redirect("/login")`
+- `loginAndSetCookie`: Receives the Google OAuth `access_token` via `FormData`, calls `POST /api/v1/users/login` on the server, calls `writeAccessCookie` from `src/lib/authCookie.ts` (expiry derived from JWT `exp` claim), and returns the session data. The client component then dispatches `loginActions.login(data)` to update Redux state.
+- `logoutAndClearCookie`: Expires both cookie names on HTTPS and calls `redirect("/login")`
 
 ## Login Flow
 

@@ -53,9 +53,11 @@ src/utils/utils.ts → pure transform/display helpers
 
 ## Authentication
 
-Auth has no `useAuth` hook. It is split across three places:
+`src/lib/authCookie.ts` owns cookie selection, writes and deletion for middleware, login, logout and both BFFs. During Phase 1 HTTPS readers prefer `__Host-access` even if empty. Login expires it and writes only `access`. After the fleet switches, login writes only `__Host-access` and expires `access`. Legacy reads end seven days after `AUTH_LEGACY_WRITES_STOPPED_AT`. Logout and authentication failures clear both. See [the runbook](docs/mobile-app-web.md).
 
-1. **`src/middleware.ts`** — Edge Runtime, runs on every request. Reads the `access` HttpOnly cookie, validates JWT expiry locally (no network call), and redirects unauthenticated requests to `/login?redirect_to=<path>`.
+Use server-only `API_UPSTREAM_ORIGIN` for upstream calls. Browser media URLs must be root-relative or match the build-time `NEXT_PUBLIC_API_ORIGIN`.
+
+1. **`src/middleware.ts`** — Edge Runtime, runs on every request. Reads the HttpOnly cookie via `readAccessCookie`, validates JWT expiry locally (no network call), and redirects unauthenticated requests to `/login?redirect_to=<path>`.
 2. **`src/app/login/actions.ts`** — Next.js server action `loginAndSetCookie`. POSTs Google `access_token` to `POST /api/v1/users/login`, sets the HttpOnly cookie, returns data. The client then dispatches `loginActions.login(data)` to update Redux.
 3. **`src/redux/customBaseQuery.ts`** — sends all API calls to the BFF proxy `src/app/bff/[...path]/route.ts`, which reads the HttpOnly cookie and attaches the `Bearer` token server-side. The token never reaches client JS, Redux or `localStorage`. Any `401` response dispatches `logout()` (from `src/redux/login/actions.ts`), resetting Redux login state.
 

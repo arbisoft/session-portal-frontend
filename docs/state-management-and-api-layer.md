@@ -58,13 +58,13 @@ These actions complement client-side Redux state management by handling secure s
 
 `src/redux/customBaseQuery.ts` adds shared request behavior:
 
-| Behavior              | Description                                                |
-| --------------------- | ---------------------------------------------------------- |
-| Base host             | `/bff` (BFF; forwards to `${NEXT_PUBLIC_BASE_URL}/api/v1`) |
-| Authorization         | Added server-side by the proxy from the HttpOnly cookie    |
-| Unauthorized handling | Dispatches `logout()` on `401`                             |
-| Error normalization   | Uses `parseError`                                          |
-| User feedback         | Shows toast notifications by default                       |
+| Behavior              | Description                                               |
+| --------------------- | --------------------------------------------------------- |
+| Base host             | `/bff` (BFF; forwards to `${API_UPSTREAM_ORIGIN}/api/v1`) |
+| Authorization         | Added server-side by the proxy from the HttpOnly cookie   |
+| Unauthorized handling | Dispatches `logout()` on `401`                            |
+| Error normalization   | Uses `parseError`                                         |
+| User feedback         | Shows toast notifications by default                      |
 
 ## Login State
 

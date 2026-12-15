@@ -1,6 +1,6 @@
 # API Documentation
 
-This document describes the API endpoints consumed by the Session Portal Frontend. All endpoints are relative to the base URL configured in `NEXT_PUBLIC_BASE_URL` and prefixed with `/api/v1`.
+This document describes the API endpoints consumed by the Session Portal Frontend. The server routes upstream requests through `API_UPSTREAM_ORIGIN` under `/api/v1`. Browser queries use `/bff`. Absolute browser media URLs must match `NEXT_PUBLIC_API_ORIGIN`.
 
 ## Authentication
 

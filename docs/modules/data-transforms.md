@@ -10,15 +10,15 @@
 
 Converts a raw `Event` object into the shape expected by `VideoCard`.
 
-| Input field      | Output field     | Transform                                     |
-| ---------------- | ---------------- | --------------------------------------------- |
-| `event_time`     | `event_time`     | `formatDateTime()`                            |
-| `presenters[]`   | `organizer`      | `fullName()` for each, joined with `", "`     |
-| `thumbnail`      | `thumbnail`      | `BASE_URL + thumbnail` or `DEFAULT_THUMBNAIL` |
-| `title`          | `title`          | unchanged                                     |
-| `video_duration` | `video_duration` | `convertSecondsToFormattedTime()`             |
-| `video_file`     | `video_file`     | `BASE_URL + video_file` or `undefined`        |
-| `description`    | `description`    | unchanged                                     |
+| Input field      | Output field     | Transform                                    |
+| ---------------- | ---------------- | -------------------------------------------- |
+| `event_time`     | `event_time`     | `formatDateTime()`                           |
+| `presenters[]`   | `organizer`      | `fullName()` for each, joined with `", "`    |
+| `thumbnail`      | `thumbnail`      | `mediaUrl(thumbnail)` or `DEFAULT_THUMBNAIL` |
+| `title`          | `title`          | unchanged                                    |
+| `video_duration` | `video_duration` | `convertSecondsToFormattedTime()`            |
+| `video_file`     | `video_file`     | `mediaUrl(video_file)` or `undefined`        |
+| `description`    | `description`    | unchanged                                    |
 
 Used in: `VideosListingPage`, `VideoDetail` recommendations, `FeaturedSlider`.
 

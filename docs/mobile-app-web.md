@@ -6,14 +6,14 @@ This local branch starts from `main` at `52621c6`. The spec assumes the later `d
 
 | Setting | When | Value |
 | --- | --- | --- |
-| `API_UPSTREAM_ORIGIN` | Server runtime | Required HTTPS origin, with HTTP allowed only on loopback, for the login action and both BFFs. Use the trusted nginx origin or `http://127.0.0.1:8000` when Django is in the same network namespace. No path or credentials. |
+| `API_UPSTREAM_ORIGIN` | Server runtime | The login action and both BFFs require HTTPS except on loopback. Use the trusted nginx origin or `http://127.0.0.1:8000` when Django is in the same network namespace. No path or credentials. |
 | `NEXT_PUBLIC_API_ORIGIN` | Web build | Exact public browser origin matching Django's `PUBLIC_API_ORIGIN`, including scheme and nondefault port. Never use an internal upstream. |
 | `AUTH_COOKIE_WRITE_LEGACY` | Server runtime | Set to `1` only while distributing dual readers, with the stop time unset. |
 | `AUTH_LEGACY_WRITES_STOPPED_AT` | Server runtime | UTC timestamp (`YYYY-MM-DDTHH:mm:ssZ`) of the final legacy writer shutdown across the fleet. Keep it on rollback. |
 | `AUTH_COOKIE_HTTPS` | Development runtime | Set to `1` to exercise HTTPS cookies outside production. Production always uses Secure cookies. |
 | `NEXT_PUBLIC_WATCH_PROGRESS_ENABLED` | Web build | Defaults off. Set to `1` only after PO-6 approval and backend enablement. Rebuild to change it. |
 
-Replace `NEXT_PUBLIC_BASE_URL` in build configuration. The container build accepts the public origin and sync switch. Supply runtime variables independently to each Next instance. Browser media helpers preserve root-relative paths and accept absolute HTTP(S) URLs only from the configured origin. Route root-relative `/api/` and temporary `/media/` paths through the public edge. A standalone Next server does not serve those Django objects.
+The container build accepts the public origin and sync switch. Supply runtime variables independently to each Next instance. Browser media helpers preserve root-relative paths and accept absolute HTTP(S) URLs only from the configured origin. Route root-relative `/api/` and temporary `/media/` paths through the public edge. A standalone Next server does not serve those Django objects.
 
 Cards, search, recommendations, posters and captions can consume either serializer phase. Signed thumbnails bypass the optimizer. Failed grants trigger a bounded detail refresh, and a full reload obtains fresh metadata. The video element uses `/bff/video/{slug}` with the session cookie. The BFF forwards GET, HEAD, Range, If-Range and If-Match with identity encoding and drops a 412 body. Only nginx may set the capability header. The generic BFF retains its custom request guard.
 

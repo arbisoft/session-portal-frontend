@@ -23,16 +23,16 @@ Handles all aspects of user identity: route protection, Google OAuth login, toke
 ### Login Flow
 
 1. User visits any protected route (any route other than `/login`, since the middleware fails closed) without a valid cookie.
-2. Middleware reads the `access` HttpOnly cookie. If missing or expired (JWT `exp` check), it redirects to `/login?redirect_to=<original path>`.
+2. Middleware reads the HttpOnly cookie via `readAccessCookie`. If missing or expired (JWT `exp` check), it redirects to `/login?redirect_to=<original path>`.
 3. `LoginPage` reads `redirect_to` from URL params and validates it with `isValidInternalRedirectPath` to prevent open-redirect attacks.
 4. User clicks "Sign in with Google". `useGoogleLogin` from `@react-oauth/google` opens the Google popup.
 5. On Google success, `LoginPage` calls the `loginAndSetCookie` Next.js server action with the Google `access_token`.
 6. **Server action** (`loginAndSetCookie`):
    - POSTs `{ auth_token: <google_access_token> }` to `POST /api/v1/users/login`
-   - Decodes the returned JWT to get `exp`, computes `maxAge` as `exp − now` (minimum 1 hour enforced via `Math.max`); falls back to 7 days if JWT decoding fails
-   - Sets an `access` HttpOnly cookie (`secure` in production, `sameSite: strict`)
-   - Returns the full `LoginResponse` to the client
-7. Client dispatches `loginActions.login(data)` to update Redux state with session data (access token, refresh token, user info).
+   - Rejects invalid or expired JWTs and caps cookie lifetime at `exp`
+   - Calls `writeAccessCookie` in `src/lib/authCookie.ts`. Phase 1 reads both names on HTTPS, expires `__Host-access` and writes only `access`. After the switch login reverses the two operations. A present host cookie wins. Legacy reads end seven days after the final writer stops.
+   - Returns the profile with both tokens set to null
+7. Client dispatches `loginActions.login(data)` to update Redux state with user info only.
 8. Client navigates to `redirect_to` (if valid) or `/videos`.
 
 ### Middleware Route Protection
@@ -46,13 +46,13 @@ The middleware runs on every non-static request via the Next.js Edge Runtime. Or
 4. Anything else  →  pass through
 ```
 
-Token validation is local (no network call): the middleware decodes the JWT payload from the `access` cookie and checks `exp > now`.
+Token validation is local (no network call): the middleware decodes the JWT payload from the cookie via `src/lib/authCookie.ts` and checks `exp > now`.
 
 ### Logout Flow
 
 `logoutAndClearCookie` (server action):
 
-1. Deletes the `access` cookie via Next.js `cookies()` API
+1. Calls `clearAccessCookies` to expire both names on HTTPS
 2. Calls `redirect("/login")` — this is a server-side redirect
 
 The `customBaseQuery` also triggers a client-side logout: any `401` response dispatches `logout()` (from `src/redux/login/actions.ts`), which resets the Redux login state to `initialState` (all null fields).
@@ -68,7 +68,7 @@ The `customBaseQuery` also triggers a client-side logout: any `401` response dis
 
 ### Token Usage
 
-The token never reaches client JS. `customBaseQuery` sends requests to the BFF proxy (`src/app/bff/[...path]/route.ts`), which reads the HttpOnly `access` cookie and injects `Authorization: Bearer <token>` server-side. The proxy returns `401` when the cookie is missing.
+The token never reaches client JS. `customBaseQuery` sends requests to the BFF proxy (`src/app/bff/[...path]/route.ts`), which reads the HttpOnly cookie managed by `src/lib/authCookie.ts` and injects `Authorization: Bearer <token>` server-side. The proxy returns `401` when the cookie is missing.
 
 ## Key Edge Cases
 
