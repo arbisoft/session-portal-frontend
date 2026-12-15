@@ -97,3 +97,26 @@ it("should mark completion and require a restart from the beginning followed by 
   progress.checkpoint(35);
   expect(save.mock.calls[1][1]).toMatchObject({ completed: false, restart: true });
 });
+
+it.each([
+  [400, "invalid"],
+  [401, "token_invalid"],
+  [403, "disabled"],
+  [409, "media_changed"],
+  [409, "idempotency_conflict"],
+])("should keep local resume after %i %s stops sync", async (status, code) => {
+  const save = jest.fn(accept).mockRejectedValueOnce({ status, data: { code } });
+  const progress = watchProgress(playback, save, jest.fn());
+  progress.checkpoint(70);
+  progress.checkpoint(80);
+  await Promise.resolve();
+  expect(watchProgress(playback, save, jest.fn()).resume).toBe(80);
+  progress.checkpoint(95);
+  await progress.flush();
+  expect(save).toHaveBeenCalledTimes(1);
+  expect(localStorage.getItem("sessions:resume:11:22:3")).not.toContain("pending");
+  expect(watchProgress(playback, undefined, jest.fn()).resume).toBe(95);
+  clearWatchProgress();
+  progress.checkpoint(100);
+  expect(watchProgress(playback, undefined, jest.fn()).resume).toBe(0);
+});

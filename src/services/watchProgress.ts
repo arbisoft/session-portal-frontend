@@ -10,6 +10,7 @@ interface Snapshot extends WatchPosition {
 interface SavedProgress {
   latest: Snapshot;
   pending?: ProgressMutation;
+  localOnly?: boolean;
 }
 
 export type SaveProgress = (eventId: number, body: ProgressMutation) => Promise<ProgressRecord>;
@@ -54,7 +55,7 @@ export function watchProgress(playback: Playback, save: SaveProgress | undefined
   const stored = saved?.pending;
   let pending = save && stored?.asset_id === assetId && stored.media_version === version ? stored : undefined;
   let latest: Snapshot =
-    (pending || !save) && saved
+    (pending || !save || saved?.localOnly) && saved
       ? saved.latest
       : {
           position_s: position,
@@ -64,13 +65,13 @@ export function watchProgress(playback: Playback, save: SaveProgress | undefined
   let sequence = 0;
   let sending = false;
   let restarting = latest.completed;
-  let stopped = false;
-  const active = () => !stopped && session === read(SESSION);
+  let localOnly = !save;
+  const active = () => session === read(SESSION);
 
   function persist() {
     if (!active()) return;
     try {
-      localStorage.setItem(key, JSON.stringify({ latest, pending }));
+      localStorage.setItem(key, JSON.stringify({ latest, pending, localOnly }));
     } catch {
       // Continue in memory when the storage quota is exhausted.
     }
@@ -95,7 +96,7 @@ export function watchProgress(playback: Playback, save: SaveProgress | undefined
   }
 
   async function flush() {
-    if (!save || !pending || sending || !active()) return;
+    if (localOnly || !save || !pending || sending || !active()) return;
     sending = true;
     const operation = pending;
     try {
@@ -119,13 +120,10 @@ export function watchProgress(playback: Playback, save: SaveProgress | undefined
         pending = undefined;
         persist();
         onConflict(canonical.completed ? 0 : canonical.position_s);
-      } else if (status && status < 500 && status !== 429) {
-        stopped = true;
-        try {
-          localStorage.removeItem(key);
-        } catch {
-          return;
-        }
+      } else if (status && status >= 400 && status < 500 && status !== 429) {
+        pending = undefined;
+        localOnly = true;
+        persist();
       }
       // A lost reply leaves the immutable operation in place for the next checkpoint.
       return;
@@ -146,7 +144,7 @@ export function watchProgress(playback: Playback, save: SaveProgress | undefined
       const restart = restarting && position_s >= 30 && !ended;
       latest = { position_s, completed: ended || finished(position_s), restart: latest.restart || restart };
       restarting = false;
-      if (save && !pending) pending = mutation();
+      if (!localOnly && !pending) pending = mutation();
       persist();
       void flush();
     },
