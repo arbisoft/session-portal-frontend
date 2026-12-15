@@ -1,4 +1,4 @@
-"""Exercise the paired BE-3 conflict response with the web fixture, without a DB."""
+"""Exercise BE-3 conflict and restart behavior with the web fixtures, without a DB."""
 
 import json
 import os
@@ -46,6 +46,23 @@ def check():
             raise AssertionError("Expected revision_conflict")
 
 
+def check_restart(filename):
+    steps = json.loads((ROOT / "docs/contracts" / filename).read_text())
+    row = SimpleNamespace(duration_s=1000, revision=0, completed_at=None, save=Mock())
+    for step in steps:
+        write = step["write"]
+        if write is None:
+            continue
+        assert write["base_revision"] == row.revision
+        data = dict(write, position_s=step["position_s"], duration_s=row.duration_s,
+                    play_session_id="session", origin_platform="web")
+        progress.advance(row, data)
+        assert row.position_s == step["position_s"]
+        assert bool(row.completed_at) == write["completed"]
+
+
 if __name__ == "__main__":
     check()
-    print("BE-3 conflict response matches the shared web fixture")
+    check_restart("progress-restart.json")
+    check_restart("progress-restart-finish.json")
+    print("BE-3 conflict response and restart rules match the web fixtures")

@@ -24,8 +24,13 @@ interface ProgressError {
   };
 }
 
-function canRetry({ status, originalStatus, data }: ProgressError) {
-  const httpStatus = status === "PARSING_ERROR" ? originalStatus : status;
+function responseStatus({ status, originalStatus }: ProgressError) {
+  return status === "PARSING_ERROR" ? originalStatus : status;
+}
+
+function canRetry(error: ProgressError) {
+  const { status, data } = error;
+  const httpStatus = responseStatus(error);
   return (
     status === "FETCH_ERROR" ||
     status === "TIMEOUT_ERROR" ||
@@ -71,13 +76,14 @@ export function watchProgress(playback: Playback, save: SaveProgress | undefined
   const session = read(SESSION);
   const saved = restore(key);
   const playSessionId = crypto.randomUUID();
-  const finished = (seconds: number) => seconds >= duration * 0.95 || duration - seconds <= 30;
+  const finished = (seconds: number) => seconds * 100 >= duration * 95 || duration - seconds <= 30;
+  const canRestart = ({ position_s, completed }: WatchPosition) => position_s >= 30 && !completed && !finished(position_s);
   const position = save ? (playback.resume_position_s ?? 0) : 0;
   let revision = playback.revision ?? 0;
   const stored = saved?.pending;
   let pending = save && stored?.asset_id === assetId && stored.media_version === version ? stored : undefined;
   let latest: Snapshot =
-    (pending || !save || saved?.localOnly) && saved
+    (pending || !save || saved?.localOnly || playback.revision === undefined) && saved
       ? saved.latest
       : {
           position_s: position,
@@ -87,13 +93,19 @@ export function watchProgress(playback: Playback, save: SaveProgress | undefined
   let sequence = 0;
   let sending = false;
   let restarting = latest.completed;
-  let localOnly = !save;
+  // Older clients could persist a restart after seeking back below 30s or into the finished zone.
+  if (pending?.restart && !canRestart(pending)) pending = undefined;
+  if (latest.restart && !canRestart(latest)) {
+    latest = { ...latest, restart: false };
+    restarting = true;
+  }
+  let syncStopped = !save;
   let disposed = false;
   let retryTimer: ReturnType<typeof setTimeout> | undefined;
   let retryDelay = 1000;
   const active = () => session === read(SESSION);
 
-  function persist() {
+  function persist(localOnly = syncStopped) {
     if (!active()) return;
     try {
       localStorage.setItem(key, JSON.stringify({ latest, pending, localOnly }));
@@ -134,7 +146,7 @@ export function watchProgress(playback: Playback, save: SaveProgress | undefined
   }
 
   async function flush() {
-    if (localOnly || !save || !pending || sending || retryTimer !== undefined || !active()) return;
+    if (syncStopped || !save || !pending || sending || retryTimer !== undefined || !active()) return;
     sending = true;
     const operation = pending;
     try {
@@ -160,6 +172,11 @@ export function watchProgress(playback: Playback, save: SaveProgress | undefined
         pending = undefined;
         persist();
         onConflict(canonical.completed ? 0 : canonical.position_s);
+      } else if (responseStatus(failure) === 400) {
+        // Only this mutation failed validation. Keep the last acknowledged revision for its successor.
+        retryDelay = 1000;
+        pending = latest.position_s !== operation.position_s || latest.completed !== operation.completed ? mutation() : undefined;
+        persist(!pending);
       } else if (canRetry(failure) || error instanceof TypeError) {
         if (disposed) return;
         retryTimer = setTimeout(() => {
@@ -169,10 +186,9 @@ export function watchProgress(playback: Playback, save: SaveProgress | undefined
         retryDelay = Math.min(retryDelay * 2, 30000);
       } else {
         pending = undefined;
-        localOnly = true;
+        syncStopped = true;
         persist();
       }
-      return;
     } finally {
       sending = false;
     }
@@ -191,10 +207,11 @@ export function watchProgress(playback: Playback, save: SaveProgress | undefined
       const position_s = Math.max(0, Math.min(duration, Math.floor(seconds)));
       if (latest.completed && position_s < 30) restarting = true;
       if (latest.completed && (!restarting || position_s < 30) && !ended) return;
-      const restart = restarting && position_s >= 30 && !ended;
-      latest = { position_s, completed: ended || finished(position_s), restart: latest.restart || restart };
-      restarting = false;
-      if (!localOnly && !pending) pending = mutation();
+      const next = { position_s, completed: ended || finished(position_s) };
+      const wantsRestart = restarting || latest.restart;
+      latest = { ...next, restart: wantsRestart && canRestart(next) };
+      restarting = wantsRestart && !latest.restart;
+      if (!syncStopped && !pending) pending = mutation();
       persist();
       void flush();
     },
