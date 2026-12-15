@@ -5,8 +5,8 @@ import { config, middleware } from "./middleware";
 // Mock NextResponse
 jest.mock("next/server", () => ({
   NextResponse: {
-    next: jest.fn(() => ({ type: "next" })),
-    redirect: jest.fn((url) => ({ type: "redirect", url })),
+    next: jest.fn(() => ({ type: "next", cookies: { set: jest.fn() } })),
+    redirect: jest.fn((url) => ({ type: "redirect", url, cookies: { set: jest.fn() } })),
   },
 }));
 

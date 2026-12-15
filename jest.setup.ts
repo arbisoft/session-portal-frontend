@@ -3,7 +3,7 @@ import "whatwg-fetch";
 import { cleanup } from "@testing-library/react";
 import { enableFetchMocks } from "jest-fetch-mock";
 
-// Mock base URL
+process.env.API_UPSTREAM_ORIGIN = "http://localhost:1234";
 process.env.NEXT_PUBLIC_BASE_URL = "http://localhost:1234";
 
 enableFetchMocks();

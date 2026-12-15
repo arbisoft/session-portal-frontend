@@ -4,12 +4,14 @@ import * as Sentry from "@sentry/nextjs";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { ACCESS_COOKIE_NAME, BASE_URL } from "@/constants/constants";
+import { clearAccessCookies, writeAccessCookie } from "@/lib/authCookie";
+import { apiUpstreamOrigin } from "@/lib/upstream";
 import { LoginResponse } from "@/models/Auth";
-import { getJwtExpiry } from "@/utils/utils";
 
 // Server action for login - sets auth cookie
-export async function loginAndSetCookie(formData: FormData): Promise<LoginResponse> {
+export async function loginAndSetCookie(
+  formData: FormData
+): Promise<LoginResponse | { error: "identity_conflict" | "account_denied" }> {
   const authToken = formData.get("auth_token") as string;
 
   if (!authToken) {
@@ -18,14 +20,17 @@ export async function loginAndSetCookie(formData: FormData): Promise<LoginRespon
 
   try {
     // Call the login API
-    const response = await fetch(`${BASE_URL}/api/v1/users/login`, {
+    const response = await fetch(`${apiUpstreamOrigin()}/api/v1/users/login`, {
       method: "POST",
+      redirect: "error",
       headers: {
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ auth_token: authToken }),
     });
 
+    if (response.status === 409) return { error: "identity_conflict" };
+    if (response.status === 403) return { error: "account_denied" };
     if (!response.ok) {
       const errorData = await response.json();
       throw new Error(errorData.message || "Login failed");
@@ -37,19 +42,7 @@ export async function loginAndSetCookie(formData: FormData): Promise<LoginRespon
       throw new Error("Login response did not include an access token");
     }
 
-    // Derive cookie lifetime from the JWT expiry (minimum 1 hour, default 7 days)
-    const exp = getJwtExpiry(data.access);
-    const maxAge = exp === null ? 60 * 60 * 24 * 7 : Math.max(exp - Math.floor(Date.now() / 1000), 60 * 60);
-
-    // Set HttpOnly cookie with the access token
-    const cookieStore = await cookies();
-    cookieStore.set(ACCESS_COOKIE_NAME, data.access, {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "strict",
-      path: "/",
-      maxAge,
-    });
+    writeAccessCookie(await cookies(), data.access);
     // Tokens stay in the HttpOnly cookie; only the profile is returned to the client.
     return { ...data, access: null, refresh: null };
   } catch (error) {
@@ -66,8 +59,7 @@ export async function loginAndSetCookie(formData: FormData): Promise<LoginRespon
 
 // Server action for logout - clears auth cookie
 export async function logoutAndClearCookie() {
-  const cookieStore = await cookies();
-  cookieStore.delete(ACCESS_COOKIE_NAME);
+  clearAccessCookies(await cookies());
 
   // Redirect to login page
   redirect("/login");

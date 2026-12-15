@@ -16,7 +16,6 @@ export const DEFAULT_LANGUAGE = "en";
 export const DEFAULT_LANGUAGE_DIR = "ltr";
 export const ALLOWED_TYPES = ["video/mp4", "video/quicktime", "video/x-msvideo", "video/webm"];
 export const REDIRECT_TO_KEY = "redirect_to";
-export const ACCESS_COOKIE_NAME = "access";
 export const API_PROXY_PREFIX = "/bff";
 export const ALLOWED_IMAGE_HOSTS = (process.env.NEXT_PUBLIC_IMAGE_HOSTS ?? "").split(",").filter(Boolean);
 export const API_PROXY_GUARD_HEADER = "x-requested-with";

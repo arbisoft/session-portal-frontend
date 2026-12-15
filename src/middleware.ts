@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-import { ACCESS_COOKIE_NAME, REDIRECT_TO_KEY } from "./constants/constants";
+import { REDIRECT_TO_KEY } from "./constants/constants";
+import { clearAccessCookies, readAccessCookie } from "./lib/authCookie";
 import { getJwtExpiry, isValidInternalRedirectPath } from "./utils/utils";
 
 // Fail closed: every route requires authentication unless listed here.
@@ -15,11 +16,15 @@ function isValidToken(token: string | undefined): boolean {
 
 export function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
-  // Get token from cookies
-  const token = request.cookies.get(ACCESS_COOKIE_NAME)?.value;
+  const token = readAccessCookie(request.cookies);
+  const valid = isValidToken(token);
+  const finish = (response: NextResponse) => {
+    if (!valid && token !== undefined) clearAccessCookies(response.cookies);
+    return response;
+  };
   const isProtectedRoute = !publicRoutes.some((route) => pathname === route || pathname.startsWith(`${route}/`));
 
-  if (isValidToken(token) && pathname === "/login") {
+  if (valid && pathname === "/login") {
     const redirectTo =
       request.nextUrl.searchParams?.get(REDIRECT_TO_KEY) ??
       new URLSearchParams(request.nextUrl.search || "").get(REDIRECT_TO_KEY);
@@ -29,21 +34,21 @@ export function middleware(request: NextRequest) {
       return NextResponse.redirect(new URL(redirectTo, request.url));
     }
 
-    return NextResponse.redirect(new URL("/videos", request.url));
+    return finish(NextResponse.redirect(new URL("/videos", request.url)));
   }
 
   if (pathname === "/" || pathname === "/upload-video") {
-    return NextResponse.redirect(new URL("/videos", request.url));
+    return finish(NextResponse.redirect(new URL("/videos", request.url)));
   }
 
-  if (isProtectedRoute && !isValidToken(token)) {
+  if (isProtectedRoute && !valid) {
     // Redirect to login with redirect_to parameter
     const loginUrl = new URL("/login", request.url);
     loginUrl.searchParams.set(REDIRECT_TO_KEY, pathname.concat(search));
-    return NextResponse.redirect(loginUrl);
+    return finish(NextResponse.redirect(loginUrl));
   }
 
-  return NextResponse.next();
+  return finish(NextResponse.next());
 }
 
 export const config = {

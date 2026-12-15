@@ -1,12 +1,12 @@
 import { NextRequest } from "next/server";
 
-import { ACCESS_COOKIE_NAME, API_PROXY_GUARD_HEADER, API_PROXY_GUARD_VALUE, BASE_URL } from "@/constants/constants";
+import { API_PROXY_GUARD_HEADER, API_PROXY_GUARD_VALUE } from "@/constants/constants";
+import { readAccessCookie } from "@/lib/authCookie";
+import { bffResponse, jsonResponse, unauthorized } from "@/lib/bff";
+import { apiUpstreamOrigin } from "@/lib/upstream";
 
 const FORWARDED_REQUEST_HEADERS = ["accept", "accept-language", "content-type"];
 const DROPPED_RESPONSE_HEADERS = ["content-encoding", "content-length", "transfer-encoding", "connection", "set-cookie"];
-
-const jsonResponse = (body: object, status: number) =>
-  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } });
 
 type RouteContext = { params: Promise<{ path: string[] }> };
 
@@ -24,12 +24,8 @@ async function proxy(request: NextRequest, { params }: RouteContext): Promise<Re
     return jsonResponse({ message: "Forbidden" }, 403);
   }
 
-  const token = request.cookies.get(ACCESS_COOKIE_NAME)?.value;
-  if (!token) {
-    return jsonResponse({ message: "Authentication credentials were not provided." }, 401);
-  }
-
-  const target = `${BASE_URL}/api/v1/${path.map(encodeURIComponent).join("/")}/${request.nextUrl.search}`;
+  const token = readAccessCookie(request.cookies);
+  if (!token) return unauthorized(token);
 
   const headers = new Headers({ Authorization: `Bearer ${token}` });
   FORWARDED_REQUEST_HEADERS.forEach((name) => {
@@ -40,6 +36,7 @@ async function proxy(request: NextRequest, { params }: RouteContext): Promise<Re
   const hasBody = request.method !== "GET" && request.method !== "HEAD";
 
   try {
+    const target = `${apiUpstreamOrigin()}/api/v1/${path.map(encodeURIComponent).join("/")}/${request.nextUrl.search}`;
     const upstream = await fetch(target, {
       method: request.method,
       headers,
@@ -51,12 +48,7 @@ async function proxy(request: NextRequest, { params }: RouteContext): Promise<Re
     const responseHeaders = new Headers(upstream.headers);
     DROPPED_RESPONSE_HEADERS.forEach((name) => responseHeaders.delete(name));
 
-    // A rejected token would otherwise stay "valid" for the middleware (local expiry check) and trap the user.
-    if (upstream.status === 401) {
-      responseHeaders.append("set-cookie", `${ACCESS_COOKIE_NAME}=; Path=/; Max-Age=0; HttpOnly; SameSite=Strict`);
-    }
-
-    return new Response(upstream.body, { status: upstream.status, headers: responseHeaders });
+    return bffResponse(upstream, responseHeaders);
   } catch {
     return jsonResponse({ message: "Upstream service unavailable" }, 502);
   }
