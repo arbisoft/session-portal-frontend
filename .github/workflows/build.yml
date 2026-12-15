@@ -32,6 +32,17 @@ jobs:
       - run: npm run build
         env:
           NEXT_PUBLIC_API_ORIGIN: https://example.invalid
+      - name: Exercise the built app against local media fixtures
+        env:
+          MEDIA_ACCEPTANCE: local
+          MEDIA_MODE: django
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          npx playwright install --with-deps chromium
+          for phase in 2a 2b rollback; do
+            MEDIA_PHASE="$phase" npx playwright test --config playwright.media.config.ts
+          done
       - uses: SonarSource/sonarqube-scan-action@v6
         env:
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}

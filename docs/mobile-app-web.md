@@ -40,9 +40,22 @@ Playback supplies event ID, video ID, media version and duration. Without approv
 
 BE-3.1 returns the canonical snapshot plus `mutation_id` on success. A stale write returns HTTP 409 with `{detail, code: "revision_conflict", canonical: {...}}`. Compare [the shared response fixture](contracts/progress-conflict.json) with BE-3's `events/tests/test_progress.py::test_replay_conflict_and_web` and `test_empty_conflict`. The latter has revision zero and null origin and timestamp. The Jest test in `src/services/watchProgress.test.ts` reads this fixture. From the web root, run `../session-portal-backend-be3/.venv/bin/python -B tests/check_progress_contract.py` to check the same fixture against the paired backend’s conflict decision and error serializer with database calls mocked. Set `ASP_BE3_ROOT` for a different checkout. Other terminal 4xx responses discard pending sync while preserving local checkpoints. Leave sync disabled pending PO-6 approval.
 
+## Local browser regression
+
+Use Node 22.18 or later in the 22 series, OpenSSL, FFmpeg with libvpx and the Playwright Chromium binary. Run `npm run build` first. The build workflow runs the following against a synthetic upstream on loopback. The local fixture creates a temporary TLS certificate, mocks Google sign-in and serves a generated WebM clip and WebVTT cue. It binds only to ports 4443 and 48001 on 127.0.0.1. Chromium maps `portal.test` to that listener and blocks external requests.
+
+```sh
+for phase in 2a 2b rollback; do
+  MEDIA_ACCEPTANCE=local MEDIA_PHASE="$phase" MEDIA_MODE=django \
+    npx playwright test --config playwright.media.config.ts
+done
+```
+
+This exercises the current build, Phase 1 cookies, raw and signed media paths, BFF streaming and conditional requests. The stub simulates HTTP responses. It cannot certify archived bundles, real upstream hops, X-Accel or the seven-day hold. Keep Phase 2a blocked until the staging evidence below is recorded.
+
 ## Operator browser acceptance
 
-Use a VPN-connected staging workstation, Node 22, `npm ci` and `npx playwright install chromium`. The dedicated config starts no web server, disables tracing, screenshots, retries and video, and skips real hosts in CI. It never stores a login state file. Use only synthetic fixture data. Keep credentials, signed URLs, storage paths and raw network captures out of reports.
+Use a VPN-connected staging workstation, Node 22, `npm ci` and `npx playwright install chromium`. In staging mode the dedicated config starts no web server, disables tracing, screenshots, retries and video, and skips real hosts in CI. It never stores a login state file. Use only synthetic fixture data. Keep credentials, signed URLs, storage paths and raw network captures out of reports.
 
 Prepare four distinct HTTPS staging origins. Each needs a login action compatible with its loaded bundle. Serve the archived release with its original compiled values for the legacy rows and the new release for Phase 1. Verify each upstream and serving mode from deployment configuration and sanitized nginx/backend evidence. Test labels alone cannot establish which hop served bytes.
 
@@ -65,3 +78,12 @@ Complete Google sign-in interactively in each browser window. Repeat for `2a`, `
 The suite observes browser requests, successful generic BFF data, decoded cards and poster, rendered cues, media playback, HEAD, matching and stale If-Range, a 206 byte slice, empty 412 and removed aliases. A loopback or double origin fails the run. Confirm grant expiry and renewal with a short-lived staging fixture. Verify denied raw paths from outside the VPN separately.
 
 For the retirement gate, choose a search with more than ten results. Set `MEDIA_PAGE_TWO_SLUG` to the first result on page two and add `MEDIA_HOLD=1` to a staging run filtered with `--grep LEGACY_NGINX` or `--grep LEGACY_DIRECT`. Keep the workstation awake for over seven days. Two loaded search tabs remain open. After expiry the first requests more results, then the operator signs in through another tab. The second loaded tab must paginate and decode the new thumbnail without a navigation or chunk fetch. Repeat for each archived build and include an intentionally incompatible compiled origin as a negative control. Record build hashes, phase, hop, mode and pass/fail only.
+
+### Release evidence
+
+For each archived and Phase 1 build, record a row per phase, hop and serving mode. Include both held-tab runs and the incompatible-build negative control. Use only sanitized results. Pending rows do not count as passes.
+
+| Build hash              | Phase            | Hop             | Serving mode   | Result          |
+| ----------------------- | ---------------- | --------------- | -------------- | --------------- |
+| Pending                 | 2a, 2b, rollback | nginx, loopback | django, xaccel | Pending staging |
+| Pending archived builds | >7-day hold      | nginx, loopback | deployed mode  | Pending staging |

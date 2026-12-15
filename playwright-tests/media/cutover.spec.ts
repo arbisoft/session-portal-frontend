@@ -184,6 +184,11 @@ for (const variant of variants) {
 
       try {
         await signIn(page, origin);
+        if (local) {
+          const names = (await page.context().cookies(origin)).map(({ name }) => name);
+          expect(names).toContain("access");
+          expect(names).not.toContain("__Host-access");
+        }
         await card(page, signed, legacy);
         expect(listLoaded).toBe(true);
         await page.goto(origin + "/videos/results?search=" + encodeURIComponent(process.env.MEDIA_SEARCH ?? "Demo"));
