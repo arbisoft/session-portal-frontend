@@ -18,7 +18,13 @@ import VideoCard from "@/components/VideoCard";
 import VideoPlayer from "@/components/VideoPlayer";
 import { DEFAULT_THUMBNAIL, WATCH_PROGRESS_ENABLED } from "@/constants/constants";
 import useNavigation from "@/hooks/useNavigation";
-import { useEventDetailQuery, useRecommendationQuery, usePlaybackQuery, useSaveProgressMutation } from "@/redux/events/apiSlice";
+import {
+  useEventDetailQuery,
+  useIncrementViewCountMutation,
+  useRecommendationQuery,
+  usePlaybackQuery,
+  useSaveProgressMutation,
+} from "@/redux/events/apiSlice";
 import type { SaveProgress } from "@/services/watchProgress";
 import { ANALYTICS_CATEGORY, GA_EVENTS, trackEvent } from "@/utils/analytics";
 import { getVideoStreamUrl, mediaUrl, validSlug } from "@/utils/media";
@@ -52,6 +58,16 @@ const VideoDetail = () => {
     canonical && data?.video_file ? slug : skipToken,
     { refetchOnMountOrArgChange: true }
   );
+  const [incrementViewCount, view] = useIncrementViewCountMutation();
+  const views = view.originalArgs === videoId ? (view.data?.view_count ?? data?.view_count) : data?.view_count;
+  const countView = useCallback(async () => {
+    const result = await incrementViewCount(videoId);
+    if (result.data) {
+      trackEvent(GA_EVENTS.VIDEO_VIEW_COUNTED, ANALYTICS_CATEGORY.VIDEO_PLAYER, { view_count: result.data.view_count });
+    } else {
+      trackEvent(GA_EVENTS.VIDEO_VIEW_COUNT_FAILED, ANALYTICS_CATEGORY.VIDEO_PLAYER);
+    }
+  }, [incrementViewCount, videoId]);
   const [putProgress] = useSaveProgressMutation();
   const saveProgress = useCallback<SaveProgress>((eventId, body) => putProgress({ eventId, body }).unwrap(), [putProgress]);
 
@@ -141,6 +157,7 @@ const VideoDetail = () => {
                 playback: playback?.event_id === data.event?.id ? playback : undefined,
                 saveProgress: WATCH_PROGRESS_ENABLED ? saveProgress : undefined,
                 videoType: data.video_type,
+                onWatchThreshold: data.view_count === undefined ? undefined : countView,
                 captionsFile: mediaUrl(data.captions_file),
                 onGrantError: refreshGrants,
                 posterSrc: mediaUrl(data.thumbnail) ?? DEFAULT_THUMBNAIL,
@@ -155,6 +172,11 @@ const VideoDetail = () => {
               </Typography>
             </StyledTitleSection>
             <StyledDetailSection>
+              {views !== undefined && (
+                <Typography variant="h6" component="span">
+                  {views.toLocaleString("en-US")} {views === 1 ? "view" : "views"}
+                </Typography>
+              )}
               <Typography color="textSecondary" variant="h6" component="p" tabIndex={0}>
                 {dataEvent?.presenters.map(fullName).join(", ")}
               </Typography>

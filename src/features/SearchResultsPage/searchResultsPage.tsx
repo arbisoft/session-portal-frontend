@@ -72,7 +72,6 @@ const SearchResultsPage = () => {
   useEffect(() => {
     if (!isFetching && !isUninitialized && page === 1) {
       trackEvent(GA_EVENTS.SEARCH_RESULTS_VIEW, ANALYTICS_CATEGORY.SEARCH, {
-        query: search,
         results_count: videoListings?.count ?? 0,
       });
     }
@@ -88,7 +87,7 @@ const SearchResultsPage = () => {
       increaseViewportBy={400}
       endReached={() => {
         if (!isFetching && videoListings?.next) {
-          trackEvent(GA_EVENTS.SEARCH_LOAD_MORE, ANALYTICS_CATEGORY.SEARCH, { query: search, next_page: page + 1 });
+          trackEvent(GA_EVENTS.SEARCH_LOAD_MORE, ANALYTICS_CATEGORY.SEARCH, { next_page: page + 1 });
           setPage((prevPage) => prevPage + 1);
         }
       }}

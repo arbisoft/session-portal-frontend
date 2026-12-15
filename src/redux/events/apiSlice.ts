@@ -35,6 +35,10 @@ export const eventsApi = baseApi.injectEndpoints({
       extraOptions: { showErrorToast: false },
       providesTags: ["Event"],
     }),
+    incrementViewCount: builder.mutation<{ view_count: number }, string>({
+      query: (slug) => ({ url: `/events/videoasset/${slug}/view/`, method: "POST" }),
+      extraOptions: { showErrorToast: false },
+    }),
     playback: builder.query<Playback, string>({
       query: (slug) => ({ url: `/events/videoasset/${slug}/playback/`, method: "GET" }),
       extraOptions: { showErrorToast: false },
@@ -144,6 +148,7 @@ export const {
   useLazyGetEventsQuery,
   useLazyPlaylistsQuery,
   useLazyRecommendationQuery,
+  useIncrementViewCountMutation,
   usePlaybackQuery,
   useSaveProgressMutation,
   usePlaylistsQuery,

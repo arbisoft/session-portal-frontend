@@ -12,6 +12,7 @@ jest.mock("next/navigation", () => ({
 jest.mock("@/redux/events/apiSlice", () => ({
   useEventDetailQuery: () => mockDetail(),
   usePlaybackQuery: () => ({}),
+  useIncrementViewCountMutation: () => [jest.fn(), {}],
   useSaveProgressMutation: () => [jest.fn()],
   useRecommendationQuery: () => ({}),
 }));
@@ -53,12 +54,14 @@ it("should offer search and home for ambiguous links", () => {
 it("should use the cookie stream and refresh rejected grants only once per detail", () => {
   mockDetail.mockReturnValue({
     currentData: {
+      view_count: 1284,
       video_file: "/api/v1/events/videoasset/old/stream/",
       event: { slug: "old", presenters: [], event_time: "2025-01-02T12:00:00Z" },
     },
     refetch: mockRefetch,
   });
   render(<VideoDetail />);
+  expect(screen.getByText("1,284 views")).toBeVisible();
   const player = screen.getByRole("button", { name: "/bff/video/old" });
   fireEvent.click(player);
   fireEvent.click(player);

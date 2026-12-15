@@ -87,7 +87,7 @@ function Navbar({ onDrawerToggle, shouldShowDrawer, isDrawerOpen = false }: Navb
     searchEvent.preventDefault();
     const trimmed = searchQuery.trim();
     if (trimmed.length > 0) {
-      trackEvent(GA_EVENTS.SEARCH_SUBMIT, ANALYTICS_CATEGORY.SEARCH, { query: trimmed });
+      trackEvent(GA_EVENTS.SEARCH_SUBMIT, ANALYTICS_CATEGORY.SEARCH);
       navigateTo("searchResult", { search: trimmed });
     }
   };

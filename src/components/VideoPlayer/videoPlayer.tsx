@@ -59,6 +59,7 @@ const VideoPlayer: FC<VideoPlayerProps> = ({
   className,
   crossOrigin = true,
   height,
+  onWatchThreshold,
   onVideoEnded,
   playsInline = true,
   posterAlt,
@@ -82,6 +83,25 @@ const VideoPlayer: FC<VideoPlayerProps> = ({
       }
     });
   }, [onVideoEnded, videoLabel]);
+
+  const playedSeconds = useRef(0);
+  useEffect(() => {
+    const media = player.current;
+    if (!onWatchThreshold || !media || playedSeconds.current >= 30) return;
+    const timer = setInterval(() => {
+      if (media.paused || media.state.waiting || media.state.seeking) return;
+      playedSeconds.current += 1;
+      if (playedSeconds.current === 30) {
+        clearInterval(timer);
+        trackEvent(GA_EVENTS.VIDEO_WATCH_THRESHOLD, ANALYTICS_CATEGORY.VIDEO_PLAYER, {
+          title: videoLabel,
+          threshold_seconds: 30,
+        });
+        onWatchThreshold();
+      }
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [onWatchThreshold, videoLabel]);
 
   const isPaused = useMediaState("paused", player);
 
@@ -116,7 +136,10 @@ const VideoPlayer: FC<VideoPlayerProps> = ({
           })
         }
         onPlayFail={(error: Error) =>
-          trackEvent(GA_EVENTS.VIDEO_PLAY_ERROR, ANALYTICS_CATEGORY.VIDEO_PLAYER, { title: videoLabel, message: error.message })
+          trackEvent(GA_EVENTS.VIDEO_PLAY_ERROR, ANALYTICS_CATEGORY.VIDEO_PLAYER, {
+            title: videoLabel,
+            code: error.name === "NetworkError" ? "network" : "unknown",
+          })
         }
       >
         <MediaProvider>

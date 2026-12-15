@@ -12,6 +12,7 @@ export interface VideoPlayerProps {
   className?: string;
   crossOrigin?: true | MediaCrossOrigin | null;
   height?: string;
+  onWatchThreshold?: VoidFunction;
   onVideoEnded?: VoidFunction;
   playsInline?: boolean;
   posterAlt: string;
